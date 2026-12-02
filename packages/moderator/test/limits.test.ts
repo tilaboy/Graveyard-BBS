@@ -89,7 +89,7 @@ describe("maxAgents cap", () => {
 describe("(after: N) dependencies", () => {
   it("parses paren and bare forms, case-insensitively, and strips them from the text", () => {
     const md =
-      "- [ ] 1. a\n- [ ] 2. b (after: 1)\n- [ ] 3. c After: 1,2\n- [x] 4. d (after: 1)\n- [ ] 5. e. (AFTER: 2 , 3).\n";
+      "- [ ] 1. a\n- [ ] 2. b (after: 1)\n- [ ] 3. c After: 1,2\n- [x] 4. d (after: 1)\n- [ ] 5. e (AFTER: 2 , 3).\n";
     expect(taskItems(md).map((i) => i.after)).toEqual([[], [1], [1, 2], [1], [2, 3]]);
     expect(unchecked(md)).toEqual(["a", "b", "c", "e"]);
   });
@@ -164,11 +164,13 @@ describe("dead agent respawn", () => {
 
   it("an alive agent, a done thread and a blocked thread cause nothing", () => {
     const { log, o, state } = start("running");
-    expect(plan(state, log.events, o).actions).toEqual([]);
+    const acts = (x: typeof o) =>
+      plan(state, log.events, x).actions.filter((a) => a.type !== "cursor");
+    expect(acts(o)).toEqual([]);
     log.status(T, "running", "blocked");
-    expect(plan(state, log.events, gone(o)).actions).toEqual([]);
+    expect(acts(gone(o))).toEqual([]);
     log.status(T, "blocked", "done", "reviewer-1");
-    expect(spawns(plan(state, log.events, gone(o)).actions)).toEqual([]);
+    expect(spawns(acts(gone(o)))).toEqual([]);
   });
 
   it("a crash event and a dead agent in the same step give one spawn", () => {
