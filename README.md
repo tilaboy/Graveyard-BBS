@@ -50,7 +50,7 @@ Sound starts muted; press the `M` key. More detail: [`app/README.md`](app/README
 | **Graveyard BBS** page | The live BBS terminal inside the Kiro Crew dashboard |
 | Five agents | `moderator`, `designer`, `builder`, `reviewer`, `release` |
 | `graveyard` MCP server | How agents read threads, post, claim locks and open doors |
-| `moderator-step` schedule | Every 30 s: route new tasks and spawn board agents |
+| `moderator-step` schedule | Every 10 s, a script (no model turn): run one moderator step; only when it has spawns to make does an agent start |
 | App backend | Starts `graveyard serve` on `127.0.0.1` and tells the page where it is |
 
 ### How a task flows

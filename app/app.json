@@ -41,10 +41,10 @@
   "crons": [
     {
       "name": "moderator-step",
-      "every": 30,
-      "message": "Run one moderator step as your instructions say: run the step command, make every call it prints, record agent ids.",
-      "agent": "graveyard-moderator",
-      "persistent_session": false,
+      "every": 10,
+      "script": "bin/moderator_cron.py:run",
+      "timeout": 300,
+      "timeout_secs": 330,
       "enabled": false
     }
   ],

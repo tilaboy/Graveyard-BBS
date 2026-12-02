@@ -20,7 +20,7 @@ const manifest = JSON.parse(readFileSync(join(APP, "app.json"), "utf8")) as {
   mcpServers: Record<string, { args: string[] }>;
   ui: { entry: string };
   backend: { entryPoint: string };
-  crons: { agent: string }[];
+  crons: { name: string; script?: string; agent?: string }[];
 };
 
 const py = (code: string, env: Record<string, string> = {}) =>
@@ -49,7 +49,25 @@ describe("Kiro Crew app (spec 05)", () => {
           .name,
     );
     expect(names).toHaveLength(5);
-    expect(names).toContain(manifest.crons[0]?.agent);
+    expect(names).toContain("graveyard-moderator");
+  });
+
+  it("moderator-step is a script cron: a quiet tick makes no tool call", () => {
+    expect(manifest.crons[0]).toMatchObject({
+      name: "moderator-step",
+      script: "bin/moderator_cron.py:run",
+    });
+    expect(manifest.crons[0]?.agent).toBeUndefined();
+    const r = spawnSync(
+      "python3",
+      [
+        join(REPO_ROOT, "packages/server/test/moderator_cron_check.py"),
+        REPO_ROOT,
+      ],
+      { encoding: "utf8" },
+    );
+    expect(r.stderr).toBe("");
+    expect(r.stdout.trim()).toBe("OK");
   });
 
   it("R4.2: app/agents and app/steering match .kiro", () => {
