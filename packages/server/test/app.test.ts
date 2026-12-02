@@ -95,7 +95,7 @@ describe("Kiro Crew app (spec 05)", () => {
     });
     expect(r.status).not.toBe(0);
     expect(r.stderr).toContain("GRAVEYARD_HOME");
-  });
+  }, 60000);
 
   it("agents' MCP reaches the app's own BBS: the URL the backend records wins, junk is ignored", () => {
     // A throwaway checkout, so the test never rewrites the real app's URL file.

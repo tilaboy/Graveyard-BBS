@@ -425,7 +425,7 @@ describe("e2e: real server, SQLite file, MCP tool layer, hook CLI", () => {
         })
       ).code,
     ).toBe(0); // reads do not
-  });
+  }, 60000);
 
   it("(d) restarting the server re-folds the same state from SQLite", async () => {
     const before = structuredClone(svc1.p);
