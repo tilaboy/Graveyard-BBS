@@ -120,6 +120,8 @@ export interface Opts {
   maxAgents?: number;
   /** Thread -> agent id of its agent when the caller found that agent gone (the planner does no I/O). */
   dead?: Record<string, string>;
+  /** Threads whose cli agent (pid) was checked and still runs. */
+  alive?: string[];
 }
 
 const WORK_ROLES = ["designer", "builder", "reviewer", "release", "artist"];
@@ -290,6 +292,7 @@ export function plan(
   const limit = o.parallel ?? 3;
   const cap = o.maxAgents ?? 5;
   const dead = o.dead ?? {};
+  const aliveNow = new Set(o.alive ?? []);
   const started = new Set<string>();
   const finished = (t: string) =>
     p.tasks[t]?.status === "done" || p.tasks[t]?.status === "cancelled";
@@ -559,6 +562,16 @@ export function plan(
       // Several locks of one task can expire together: one respawn.
       if (crashed.has(t)) continue;
       crashed.add(t);
+      // The thread's current agent still runs (it may be the replacement a dead-agent respawn
+      // started, or a slow agent that missed a heartbeat): another spawn would be a duplicate.
+      if (s.live[t] && aliveNow.has(t)) {
+        actions.push({
+          type: "note",
+          thread: t,
+          text: "lease expired, but its agent still runs: not respawning",
+        });
+        continue;
+      }
       s.respawns[t] = (s.respawns[t] ?? 0) + 1;
       if (s.respawns[t]! <= MAX_RESPAWNS) {
         actions.push({

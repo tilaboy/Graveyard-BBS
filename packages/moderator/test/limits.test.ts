@@ -187,6 +187,22 @@ describe("dead agent respawn", () => {
     expect(spawns(plan(state, log.events, gone(o)).actions)).toHaveLength(1);
   });
 
+  it("a later lease expiry after a dead-agent respawn starts no duplicate while the new agent runs", () => {
+    const { log, o, state } = start("running");
+    const revived = plan(state, log.events, gone(o));
+    expect(spawns(revived.actions)).toHaveLength(1);
+    // The old agent's lease runs out later; the replacement (same thread) is alive.
+    log.expired(T);
+    const later = plan(revived.state, log.events, { ...o, alive: [T] });
+    expect(spawns(later.actions)).toEqual([]);
+    expect(of(later.actions, "note").map((n) => n.text)).toContain(
+      "lease expired, but its agent still runs: not respawning",
+    );
+    // Without a live agent the crash path still respawns.
+    const crashed = plan(revived.state, log.events, o);
+    expect(spawns(crashed.actions)).toHaveLength(1);
+  });
+
   it("a dead agent's respawn still respects the cap", () => {
     const { log, o, state } = start("running");
     const r = plan(state, log.events, { ...gone(o), maxAgents: 1 });

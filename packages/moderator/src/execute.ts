@@ -236,12 +236,14 @@ export async function step(
     }
     // Agents the cli runner started (numeric id = pid) that no longer run.
     const dead: Record<string, string> = {};
+    const alive: string[] = [];
     for (const [t, l] of Object.entries(s.live ?? {})) {
       const id = io.agentIdOf?.(l.handle);
-      if (id && /^\d+$/.test(id) && io.alive && !io.alive(Number(id)))
-        dead[t] = id;
+      if (!id || !/^\d+$/.test(id) || !io.alive) continue;
+      if (io.alive(Number(id))) alive.push(t);
+      else dead[t] = id;
     }
-    const r = plan(s, log, { ...o, tasksMd, dead });
+    const r = plan(s, log, { ...o, tasksMd, dead, alive });
     s = r.state;
     all.push(...r.actions);
     const done = await execute(r.actions, io, o.project);
