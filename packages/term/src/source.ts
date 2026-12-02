@@ -264,7 +264,8 @@ const LessonsReply = z.object({
 
 export interface LiveOptions {
   baseUrl: string;
-  token: string;
+  /** Absent = guest (read only): no auth header, no token in the feed URL. */
+  token?: string;
   fetch?: typeof fetch;
   WebSocket?: typeof WebSocket;
   now?: () => number;
@@ -306,7 +307,7 @@ export class LiveSource extends Base implements Source {
 
   private headers() {
     return {
-      authorization: `Bearer ${this.o.token}`,
+      ...(this.o.token ? { authorization: `Bearer ${this.o.token}` } : {}),
       "content-type": "application/json",
     };
   }
@@ -364,7 +365,7 @@ export class LiveSource extends Base implements Source {
   private connect(): void {
     if (this.stopped) return;
     const last = this.events.at(-1)?.seq ?? 0;
-    const url = `${this.o.baseUrl.replace(/^http/, "ws")}/ws?after=${last}&token=${encodeURIComponent(this.o.token)}`;
+    const url = `${this.o.baseUrl.replace(/^http/, "ws")}/ws?after=${last}${this.tokenQuery("&")}`;
     const ws = new this.WS(url);
     this.ws = ws;
     ws.addEventListener("message", (m: MessageEvent) => {
@@ -457,7 +458,11 @@ export class LiveSource extends Base implements Source {
   }
 
   downloadUrl(thread: string, path: string): string {
-    return `${this.o.baseUrl}/api/download/${encodeURIComponent(thread)}?path=${encodeURIComponent(path)}&token=${encodeURIComponent(this.o.token)}`;
+    return `${this.o.baseUrl}/api/download/${encodeURIComponent(thread)}?path=${encodeURIComponent(path)}${this.tokenQuery("&")}`;
+  }
+
+  private tokenQuery(sep: string): string {
+    return this.o.token ? `${sep}token=${encodeURIComponent(this.o.token)}` : "";
   }
 
   /** Pull events we have not seen, so the screen updates even if the socket lags. */

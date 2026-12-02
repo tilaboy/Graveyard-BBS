@@ -33,6 +33,8 @@ import {
   treeTasks,
   boardOf,
   displayName,
+  GUEST,
+  GUEST_GREETING,
   type State,
   type View,
   type NewTaskForm,
@@ -97,7 +99,9 @@ function login(s: State, v: View, room: number): string[] {
     "",
     ...TOMBS.map((l) => sgr(COLOR.note, `  ${l}`)),
     "",
-    ...(s.me
+    ...(s.me === GUEST
+      ? [sgr(`${COLOR.sysop};${COLOR.bold}`, `  ${GUEST_GREETING}`)]
+      : s.me
       ? [
           sgr(
             `${COLOR.sysop};${COLOR.bold}`,
@@ -949,8 +953,16 @@ export function denyScreen(s: State, v: View): boolean {
 
 /** Help line: where no ASK is open, [N] starts a new task instead of denying. */
 function helpFor(s: State, v: View): string {
-  const h = helpBase(s, v);
+  const h = guestHelp(s, helpBase(s, v));
   return ["login", "tree", "bye"].includes(v.screen) ? h : `${h} · T tree`;
+}
+
+/** Spec 04 R4.9: a guest cannot write, so the write keys leave the help line. */
+function guestHelp(s: State, h: string): string {
+  if (s.me !== GUEST) return h;
+  return h
+    .replace(/ (?:· )?(?:N new task|R reply|A answer|P approve|N deny|X force done)/g, "")
+    .replace(/^ · /, "");
 }
 
 function helpBase(s: State, v: View): string {

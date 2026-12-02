@@ -5,6 +5,7 @@ import { createAudio } from "./audio.js";
 import { fitSize, MIN_COLS, MIN_ROWS } from "./fit.js";
 import { pathSpans } from "./format.js";
 import { Session } from "./session.js";
+import { PRIVATE_MSG } from "./state.js";
 import { LiveSource, ReplaySource, type Source } from "./source.js";
 
 const mode = document.body.dataset["mode"] === "replay" ? "replay" : "live";
@@ -65,8 +66,17 @@ async function pickSource(): Promise<
 > {
   if (mode === "live") {
     const token = params.get("token");
-    if (!token)
-      return "No token. Open the URL printed by `graveyard serve` (it ends in #token=...).";
+    if (!token) {
+      // Spec 04 R4.9: no token is a guest if the server allows it, else a private BBS.
+      const ok = await fetch("/api/events?after=999999999999")
+        .then((r) => r.ok)
+        .catch(() => false);
+      if (!ok) return PRIVATE_MSG;
+      return {
+        source: new LiveSource({ baseUrl: location.origin }),
+        base: "/published",
+      };
+    }
     return {
       source: new LiveSource({ baseUrl: location.origin, token }),
       base: "/published",

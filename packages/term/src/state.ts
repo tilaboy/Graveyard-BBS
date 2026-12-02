@@ -36,6 +36,15 @@ export interface State {
   me?: string;
 }
 
+/** Spec 04 R4.9: the read-only visitor's handle and the texts that go with it. */
+export const GUEST = "guest";
+export const GUEST_GREETING =
+  "👻 Welcome, guest. Look around all you like: posting needs a login link from the Sysop.";
+export const GUEST_FLASH =
+  "👻 Guest mode: you can look, not touch. Ask the Sysop for a login link.";
+export const PRIVATE_MSG =
+  "🔒 This BBS is private. Ask the Sysop for your own login link: it ends in #token=…";
+
 /** How the login greets a caller: `judge` → `Judge`, the terminal's own sysop → `Sysop`. */
 export function displayName(handle: string): string {
   if (handle === "sysop-term") return "Sysop";

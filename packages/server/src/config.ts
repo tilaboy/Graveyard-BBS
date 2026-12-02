@@ -14,6 +14,8 @@ const ConfigSchema = z.object({
   projectsDir: z.string().optional(),
   /** `off`: never touch GitHub, even when `gh` is signed in. */
   github: z.enum(["auto", "off"]).default("auto"),
+  /** Read-only demo: callers without a token may look (never write). Env GRAVEYARD_GUEST=1 also turns it on. */
+  guestRead: z.boolean().default(false),
   githubVisibility: z
     .enum(["private", "public", "internal"])
     .default("private"),
