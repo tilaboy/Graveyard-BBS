@@ -17,8 +17,8 @@
     "A graveyard MCP server and a moderator loop that spawns agents per task"
   ],
   "configuration": [
-    "Create the moderator token: export GRAVEYARD_TOKEN=$(npx --no-install graveyard caller add moderator --role moderator)",
-    "Save it in Settings > Secrets > GRAVEYARD_TOKEN",
+    "In ~/.graveyard-bbs-home run: npx --no-install graveyard caller add moderator --role moderator > /dev/null, then npx --no-install graveyard caller rotate moderator --save",
+    "Save the token from .graveyard/moderator-token in Settings > Secrets > GRAVEYARD_TOKEN",
     "Resume the moderator-step schedule when you want agents spawned"
   ],
   "agents": [
