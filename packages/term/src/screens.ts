@@ -954,7 +954,7 @@ export function denyScreen(s: State, v: View): boolean {
 /** Help line: where no ASK is open, [N] starts a new task instead of denying. */
 function helpFor(s: State, v: View): string {
   const h = guestHelp(s, helpBase(s, v));
-  return ["login", "tree", "bye"].includes(v.screen) ? h : `${h} · T tree`;
+  return ["login", "tree", "bye"].includes(v.screen) ? h : `${h} · T summary`;
 }
 
 /** Spec 04 R4.9: a guest cannot write, so the write keys leave the help line. */

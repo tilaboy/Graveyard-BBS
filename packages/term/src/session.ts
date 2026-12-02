@@ -468,14 +468,18 @@ export class Session {
     }
   }
 
-  /** Back to the start tree from anywhere; the stack starts over. */
+  /**
+   * Back to the login summary from anywhere; the stack starts over. The summary restarts its
+   * countdown, then enters the tree by itself (spec 04 R4.8).
+   */
   private home(): void {
     this.stack.length = 0;
     delete this.view.board;
     delete this.view.thread;
     delete this.view.paths;
     delete this.view.file;
-    Object.assign(this.view, { screen: "tree", sel: 0, scroll: 0 });
+    this.view.fx["login"] = this.now();
+    Object.assign(this.view, { screen: "login", sel: 0, scroll: 0 });
   }
 
   /** ↑↓ move, → open, ← fold (a post folds its task), Enter opens the full thread. True if used. */

@@ -28,7 +28,7 @@ exports[`snapshots: every screen (task 9) > boards  1`] = `
 
 
 
- ↑↓ select · Enter open · N new task · Esc back · T tree
+ ↑↓ select · Enter open · N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -60,7 +60,7 @@ exports[`snapshots: every screen (task 9) > bulletins  1`] = `
 
 
 
- ↑↓ select · Enter open source thread · N new task · Esc back · T tree
+ ↑↓ select · Enter open source thread · N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -124,7 +124,7 @@ exports[`snapshots: every screen (task 9) > deck  1`] = `
 
 
 
- Enter open viewer · N new task · Esc back · T tree
+ Enter open viewer · N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -156,7 +156,7 @@ exports[`snapshots: every screen (task 9) > doors  1`] = `
 
 
 
- ↑↓ select · Enter launch/view · N new task · Esc back · T tree
+ ↑↓ select · Enter launch/view · N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -188,7 +188,7 @@ exports[`snapshots: every screen (task 9) > log  1`] = `
 
 
 
- N new task · Esc back · T tree
+ N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -252,7 +252,7 @@ exports[`snapshots: every screen (task 9) > menu  1`] = `
 
 
 
- KEYS (no mouse): B boards W who S sysop D doors L log U news N new task · T tree
+ KEYS (no mouse): B boards W who S sysop D doors L log U news N new task · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -284,7 +284,7 @@ exports[`snapshots: every screen (task 9) > sysop  1`] = `
 
 
 
- ↑↓ select · A answer · P approve · N deny · Enter open thread · Esc back · T tree
+ ↑↓ select · A answer · P approve · N deny · Enter open thread · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -316,7 +316,7 @@ exports[`snapshots: every screen (task 9) > thread arcade-snake 1`] = `
 
 
 
- ↑↓ scroll · O open file · R reply · N new task · X force done · Esc back · T tree
+ ↑↓ scroll · O open file · R reply · N new task · X force done · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -348,7 +348,7 @@ exports[`snapshots: every screen (task 9) > thread websites-landing 1`] = `
 
 
 
- ↑↓ scroll · O open file · R reply · A answer · P approve · N deny · X force done · Esc back · T tr…
+ ↑↓ scroll · O open file · R reply · A answer · P approve · N deny · X force done · Esc back · T su…
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -380,7 +380,7 @@ exports[`snapshots: every screen (task 9) > threads  1`] = `
 
 
 
- ↑↓ select · Enter open · N new task · Esc back · T tree
+ ↑↓ select · Enter open · N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
@@ -412,6 +412,6 @@ exports[`snapshots: every screen (task 9) > who  1`] = `
 
 
 
- N new task · Esc back · T tree
+ N new task · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
