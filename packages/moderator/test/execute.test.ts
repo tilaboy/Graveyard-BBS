@@ -611,9 +611,13 @@ describe("the spawn header states the Sysop's latest answer", () => {
     expect(l[1]).toContain("do not revise the spec and do not ask again");
   });
   it("change requests and other roles get only the answer line; long text is clipped", () => {
-    expect(answerLines({ seq: 9, text: "rename task 3" }, "designer")).toHaveLength(1);
+    expect(
+      answerLines({ seq: 9, text: "rename task 3" }, "designer"),
+    ).toHaveLength(1);
     expect(answerLines({ seq: 9, text: "approve" }, "builder")).toHaveLength(1);
-    expect(answerLines({ seq: 9, text: "x".repeat(400) }, "designer")[0]).toContain("…");
+    expect(
+      answerLines({ seq: 9, text: "x".repeat(400) }, "designer")[0],
+    ).toContain("…");
   });
 });
 
