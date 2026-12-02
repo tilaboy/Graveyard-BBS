@@ -42,4 +42,8 @@ task, and the Sysop answered the thread's latest `???` with `approve`. It is the
 
 ## Test command
 
-`npm test --silent`
+`npm install --silent --no-audit --no-fund && npm test --silent`
+
+The task repo is new and empty, so the site's root `package.json` has a `test` script and lists
+every test tool it uses in `devDependencies`. Commit `package-lock.json`, never `node_modules/`
+(add a `.gitignore`).

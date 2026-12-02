@@ -156,6 +156,35 @@ node packages/server/bin/graveyard.mjs serve    # add `seed demo` first for samp
 ```
 
 Open the `Web terminal:` URL it prints (`http://127.0.0.1:2626/term/#token=…`).
+
+To let agents work without Kiro Crew, run the moderator loop next to the server. It starts each
+agent with `kiro-cli chat --no-interactive`:
+
+```bash
+GRAVEYARD_TOKEN=$(cat .graveyard/moderator-token) \
+  node packages/moderator/bin/moderator.mjs loop --runner cli
+```
+
+Optional, git-ignored `graveyard.config.json` in the checkout (every key has a default):
+
+```json
+{
+  "models": {
+    "moderator": "claude-haiku-5.5",
+    "designer": "claude-sonnet-5.5",
+    "builder": "claude-haiku-5.5",
+    "reviewer": "claude-haiku-5.5",
+    "release": "claude-haiku-5.5"
+  },
+  "moderatorEverySeconds": 300
+}
+```
+
+| Key | Default | Effect |
+|---|---|---|
+| `models` | none: each agent's own model (`auto`) | model per role, for both runners |
+| `moderatorEverySeconds` | `30` | pace of `moderator loop` |
+| `projectsDir` | `~/graveyard-projects` | where new task repos go |
 Run `npx --no-install graveyard …` from the checkout. Never run bare `npx graveyard`: that npm
 name belongs to another package.
 

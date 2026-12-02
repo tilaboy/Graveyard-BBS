@@ -25,6 +25,7 @@ import {
   type Bbs,
   type Io,
 } from "../src/execute.js";
+import { loadModeratorConfig } from "../src/config.js";
 import { initialState, seedHub, type State } from "../src/planner.js";
 import { agentName, KiroCliRunner, KiroCrewRunner } from "../src/runner.js";
 import {
@@ -634,6 +635,62 @@ describe("runners", () => {
       cwd: "/tmp/wt",
     });
     expect(r.calls[0]?.args["cwd"]).toBe("/tmp/wt");
+  });
+
+  it("both runners pass the configured model for a role, and none for other roles", async () => {
+    const seen: string[][] = [];
+    const models = { builder: "claude-haiku-5.5" };
+    const cli = new KiroCliRunner(
+      (_f, args) => {
+        seen.push(args);
+        return { pid: 1 };
+      },
+      "kiro-cli",
+      models,
+    );
+    const req = { thread: "t", handle: "h", task: "x", env: {} };
+    await cli.spawn({ ...req, role: "builder" });
+    await cli.spawn({ ...req, role: "designer" });
+    expect(seen[0]).toEqual([
+      "chat",
+      "--no-interactive",
+      "--agent",
+      "graveyard-builder",
+      "--model",
+      "claude-haiku-5.5",
+      "x",
+    ]);
+    expect(seen[1]).not.toContain("--model");
+    const crew = new KiroCrewRunner({}, models);
+    await crew.spawn({ ...req, role: "builder" });
+    await crew.spawn({ ...req, role: "designer" });
+    expect(crew.calls[0]?.args["model"]).toBe("claude-haiku-5.5");
+    expect(crew.calls[1]?.args).not.toHaveProperty("model");
+  });
+
+  it("loadModeratorConfig: defaults without a file, values from graveyard.config.json", () => {
+    const d = mkdtempSync(join(tmpdir(), "gy-modcfg-"));
+    expect(loadModeratorConfig(d)).toEqual({
+      models: {},
+      moderatorEverySeconds: 30,
+    });
+    writeFileSync(
+      join(d, "graveyard.config.json"),
+      JSON.stringify({
+        port: 2626,
+        models: { designer: "claude-sonnet-5.5" },
+        moderatorEverySeconds: 300,
+      }),
+    );
+    expect(loadModeratorConfig(d)).toEqual({
+      models: { designer: "claude-sonnet-5.5" },
+      moderatorEverySeconds: 300,
+    });
+    writeFileSync(
+      join(d, "graveyard.config.json"),
+      JSON.stringify({ models: { builder: "x; rm -rf /" } }),
+    );
+    expect(() => loadModeratorConfig(d)).toThrow();
   });
 
   it("every role maps to an agent file that exists, in the app and in .kiro", () => {

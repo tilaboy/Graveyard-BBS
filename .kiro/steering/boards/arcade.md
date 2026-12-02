@@ -38,4 +38,8 @@ It is the design stage's gate (no merge for a spec).
 
 ## Test command
 
-`npm test --silent -w games/<slug>` (a smoke test: page loads, game loop starts, score changes).
+`npm --prefix games/<slug> install --silent --no-audit --no-fund && npm --prefix games/<slug> test --silent` (a smoke test: page loads, game loop starts, score changes).
+
+The task repo is new and empty, so `games/<slug>/` stands alone: its `package.json` has a `test`
+script and lists every test tool it uses (for example `vitest`) in `devDependencies`. Do not rely
+on packages from any other repo. Commit `package-lock.json`, never `node_modules/` (add a `.gitignore`).
