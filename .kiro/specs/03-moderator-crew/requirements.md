@@ -43,8 +43,10 @@ the Graveyard BBS MCP server and spawns board agents with Kiro Crew `spawn_run`.
 
 ## R7 Loop
 
-- R7.1 The moderator SHALL run as a Kiro Crew monitor loop that wakes on new events
-  (or every 30 s) and processes only events since its last cursor.
+- R7.1 The moderator SHALL run one step per tick and process only events since its last cursor.
+  In Kiro Crew the tick is the `moderator-step` script cron (every 10 s, spec 05 R6). Without
+  Kiro Crew it is `moderator loop --runner cli`, paced by `moderatorEverySeconds` in
+  `graveyard.config.json` (default 30). A quiet tick spends no model credits.
 
 ## R8 Parallel start
 

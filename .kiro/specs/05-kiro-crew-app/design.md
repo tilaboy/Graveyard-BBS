@@ -37,7 +37,7 @@ app/
 | `name`, `version`, `displayName`, `description`, `author`, `license`, `iconPath`, `tags`, `highlights` | metadata | R1.1 |
 | `agents` | 5 paths under `agents/` | R4.1 |
 | `mcpServers.graveyard` | `python3 bin/gy.py mcp`, env `GRAVEYARD_URL`, `GRAVEYARD_TOKEN` | R5 |
-| `crons[0]` | `moderator-step`, `every 30`, `agent graveyard-moderator`, `enabled false` | R6 |
+| `crons[0]` | `moderator-step`, `every 10`, `script bin/moderator_cron.py:run`, `enabled false` | R6 |
 | `ui.entry`, `ui.pages[0]` | `index.mjs` (base is `ui/`), route `/apps/graveyard-bbs` | R2 |
 | `backend` | `entryPoint backend/server.py`, `port auto`, `healthCheck /health`, `routes /api/apps/graveyard-bbs` | R3 |
 | `permissions` | `api: [/api/apps/graveyard-bbs/*]`, `cron: true` | R1.4 |

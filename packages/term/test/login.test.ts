@@ -40,10 +40,10 @@ describe("login enters the tree by itself", () => {
     "after LOGIN_AUTO_MS with no key, with a countdown (reduced motion %s)",
     (reducedMotion) => {
       const t = live({ reducedMotion });
-      expect(LOGIN_AUTO_MS).toBe(4000);
-      expect(t.screen()).toContain("entering in 4…");
+      expect(LOGIN_AUTO_MS).toBe(10_000);
+      expect(t.screen()).toContain("entering in 10…");
       t.at(1500);
-      expect(t.screen()).toContain("entering in 3…");
+      expect(t.screen()).toContain("entering in 9…");
       t.at(LOGIN_AUTO_MS - 100);
       expect(t.screen()).toContain("· login");
       t.at(LOGIN_AUTO_MS);
@@ -69,6 +69,45 @@ describe("login enters the tree by itself", () => {
     t.advance(LOGIN_AUTO_MS);
     expect(t.last()).toContain("boards tree");
     expect(t.last()).toContain("REPLAY");
+  });
+});
+
+describe("login greets the caller by name", () => {
+  const greet = (me?: string) => {
+    const f = fakeSource({
+      ...stateOf(threeThreads()),
+      ...(me ? { me } : {}),
+    });
+    const out: string[] = [];
+    const s = new Session({
+      source: f.src,
+      write: (x) => out.push(x),
+      now: () => T0,
+      reducedMotion: true,
+      rows: 60,
+    });
+    s.paint();
+    return plain(out.at(-1) ?? "");
+  };
+  it("the title and a greeting name the caller", () => {
+    const sc = greet("judge");
+    expect(sc).toContain("GRAVEYARD BBS · Judge");
+    expect(sc).not.toContain("· login");
+    expect(sc).toContain("Welcome back, Judge.");
+  });
+  it("the terminal's own sysop is greeted as Sysop", () => {
+    expect(greet("sysop-term")).toContain("Welcome back, Sysop.");
+  });
+  it("without a name it still says login and greets no one", () => {
+    const sc = greet();
+    expect(sc).toContain("· login");
+    expect(sc).not.toContain("Welcome back");
+  });
+  it("the countdown line sits below the summary table", () => {
+    const sc = greet("chao");
+    expect(sc.indexOf("entering in 10…")).toBeGreaterThan(
+      sc.indexOf("pending"),
+    );
   });
 });
 

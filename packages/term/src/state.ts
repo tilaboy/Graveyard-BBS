@@ -32,6 +32,14 @@ export interface State {
   now: number;
   runId?: string;
   landingUrl?: string;
+  /** The caller this terminal is logged in as (`bbs_whoami`), e.g. `judge`. Live only. */
+  me?: string;
+}
+
+/** How the login greets a caller: `judge` → `Judge`, the terminal's own sysop → `Sysop`. */
+export function displayName(handle: string): string {
+  if (handle === "sysop-term") return "Sysop";
+  return handle.charAt(0).toUpperCase() + handle.slice(1);
 }
 
 export type ScreenName =

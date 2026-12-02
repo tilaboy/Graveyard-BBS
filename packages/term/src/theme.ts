@@ -131,4 +131,4 @@ export type SoundName = (typeof SOUNDS)[number];
 export const BELL_REPEAT_MS = 60_000;
 
 /** The login splash enters the tree by itself after this long with no key. */
-export const LOGIN_AUTO_MS = 4000;
+export const LOGIN_AUTO_MS = 10_000;

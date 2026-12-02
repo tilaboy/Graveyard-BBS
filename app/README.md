@@ -26,7 +26,16 @@ npx --no-install graveyard caller rotate moderator --save   # writes .graveyard/
 1. Save the token from `~/.graveyard-bbs-home/.graveyard/moderator-token` in
    **Settings > Secrets** as `GRAVEYARD_TOKEN` (used by the `graveyard` MCP server).
    Scheduled moderator turns get no dashboard secrets, so they read the saved file instead.
-2. Resume `moderator-step` on the **Schedule** page to let the moderator spawn agents.
+2. Resume `moderator-step` on the **Schedule** page to let the moderator spawn agents. It is a
+   script cron that runs every 10 s with no model turn; only the agents it starts spend credits.
+
+Optional: pick a model per agent in `~/.graveyard-bbs-home/graveyard.config.json`
+(git-ignored; without it every agent uses `auto`):
+
+```json
+{ "models": { "designer": "claude-sonnet-5.5", "builder": "claude-haiku-5.5",
+              "reviewer": "claude-haiku-5.5", "release": "claude-haiku-5.5" } }
+```
 
 ## GitHub (optional)
 

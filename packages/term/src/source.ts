@@ -244,6 +244,11 @@ const FileReply = z.object({
     }),
   ]),
 });
+const WhoamiReply = z.object({
+  ok: z.literal(true),
+  value: z.object({ handle: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/) }),
+});
+
 const LessonsReply = z.object({
   ok: z.literal(true),
   value: z.array(
@@ -270,6 +275,7 @@ export class LiveSource extends Base implements Source {
   private events: Event[] = [];
   private p: Projections = fold([]);
   private lessons: Lesson[] = [];
+  private me: string | undefined;
   private ws?: WebSocket;
   private poll?: ReturnType<typeof setInterval>;
   private buf: Event[] = [];
@@ -292,6 +298,7 @@ export class LiveSource extends Base implements Source {
       p: this.p,
       lessons: this.lessons,
       now: this.now(),
+      ...(this.me ? { me: this.me } : {}),
     };
   }
 
@@ -315,6 +322,17 @@ export class LiveSource extends Base implements Source {
   }
 
   private async load(): Promise<void> {
+    try {
+      const res = await this.f(`${this.o.baseUrl}/api/tools/bbs_whoami`, {
+        method: "POST",
+        headers: this.headers(),
+        body: "{}",
+      });
+      const r = WhoamiReply.safeParse(await res.json());
+      if (r.success) this.me = r.data.value.handle;
+    } catch {
+      // No name: the login says "login", as before.
+    }
     try {
       const res = await this.f(`${this.o.baseUrl}/api/events?after=0`, {
         headers: this.headers(),
