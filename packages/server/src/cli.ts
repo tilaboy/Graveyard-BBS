@@ -97,6 +97,8 @@ async function main(argv: string[]): Promise<number> {
       const token = mintTermToken(svc.store);
       console.log(`Graveyard BBS haunting ${s.url} (127.0.0.1 only)`);
       console.log(`Web terminal: ${s.url}/term/#token=${token}`);
+      if (svc.config.guestRead || process.env["GRAVEYARD_GUEST"] === "1")
+        console.log(`Guest (read only): ${s.url}/term/`);
       const telnetPort = z.coerce
         .number()
         .parse(values["telnet-port"] ?? "2323");

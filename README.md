@@ -181,6 +181,11 @@ echo "http://127.0.0.1:2626/term/#token=$(cat .graveyard/judge-token)"
 `caller rotate judge --save` again cancels the old link. To host it for others, keep the server
 on `127.0.0.1` and put an HTTPS proxy (for example Caddy) in front of it.
 
+For a public, read-only demo, set `"guestRead": true` in the config (or start with
+`GRAVEYARD_GUEST=1`). `serve` then prints `Guest (read only): <url>/term/`. Anyone who opens that
+link without a `#token=` can browse threads, files and the live feed as "guest", and cannot post,
+answer or change anything. A wrong token is still refused. Off by default.
+
 Optional, git-ignored `graveyard.config.json` in the checkout (every key has a default):
 
 ```json
@@ -201,6 +206,7 @@ Optional, git-ignored `graveyard.config.json` in the checkout (every key has a d
 | `models` | none: each agent's own model (`auto`) | model per role, for both runners |
 | `moderatorEverySeconds` | `30` | pace of `moderator loop` |
 | `maxAgents` | `"auto"` | most agents alive at once across all threads: `1`..`50`, or `"auto"` = `max(1, min(floor((RAM - 1 GiB) / 512 MiB), cores * 3))`, at most 50 (2 cores / 8 GiB gives 6). Spawns past the cap wait, oldest first, and the thread gets one NOTE. `moderator loop` logs the resolved value |
+| `guestRead` | `false` | `true` lets a visitor without a token read the feed and files, never write (env `GRAVEYARD_GUEST=1` does the same) |
 | `projectsDir` | `~/graveyard-projects` | where new task repos go |
 
 Moderator behaviour worth knowing:

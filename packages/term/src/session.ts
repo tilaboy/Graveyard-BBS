@@ -22,6 +22,8 @@ import { AUTO_BOARD, formGuess } from "./route.js";
 import type { Action, Source } from "./source.js";
 import {
   boardNames,
+  GUEST,
+  GUEST_FLASH,
   newView,
   openAsks,
   repoModeOf,
@@ -546,6 +548,7 @@ export class Session {
   }
 
   private askKey(k: string, thread: string, ask: string): void {
+    if (!["a", "p", "n"].includes(k) || this.guestBlocked()) return;
     if (k === "a") this.view.input = { prompt: "Answer", buf: "", thread, ask };
     else if (k === "p")
       void this.run({ type: "approve", thread, ask }, "approve");
@@ -588,6 +591,7 @@ export class Session {
           ? treeRows(s, v)[treeCursor(treeRows(s, v), v)]?.thread
           : undefined;
     if (!thread || !s.p.tasks[thread]) return false;
+    if (this.guestBlocked()) return true;
     v.input = {
       prompt: `Reply to ${thread}:`,
       buf: "",
@@ -710,7 +714,15 @@ export class Session {
    * [N]: open the new-task form. On a board's thread list or one of its threads the board is
    * that one; anywhere else it is `auto`: the task's words pick the board (issue #2).
    */
+  /** Spec 04 R4.9: a guest never writes. Say so and send nothing. */
+  private guestBlocked(): boolean {
+    if (this.o.source.state().me !== GUEST) return false;
+    this.view.flash = GUEST_FLASH;
+    return true;
+  }
+
   private startNewTask(): void {
+    if (this.guestBlocked()) return;
     const v = this.view;
     const here =
       v.screen === "threads" || v.screen === "thread" ? v.board : undefined;
@@ -930,6 +942,7 @@ export class Session {
     transition: string,
     onOk?: () => void,
   ): Promise<void> {
+    if (this.guestBlocked()) return this.paint();
     const r = await this.o.source.act(a);
     this.sync();
     if (!r.ok) {

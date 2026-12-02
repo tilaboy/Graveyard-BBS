@@ -52,6 +52,25 @@ export async function startServer(opts: ServerOptions) {
         : undefined;
     return secret ? svc.store.callerBySecret(secret) : undefined;
   };
+  // Spec 04 R4.9: opt-in read-only visitors. Only a request with NO token qualifies; a wrong token stays 401.
+  const guestOn =
+    svc.config.guestRead || process.env["GRAVEYARD_GUEST"] === "1";
+  const hasToken = (req: FastifyRequest): boolean =>
+    Boolean(req.headers.authorization) ||
+    z.object({ token: z.string() }).safeParse(req.query).success;
+  const GUEST_TOOLS = new Set(["bbs_whoami", "bbs_list_lessons"]);
+  const GUEST_GETS = new Set(["events", "threads", "files", "download"]);
+  const guestMayUse = (req: FastifyRequest): boolean => {
+    if (!guestOn || hasToken(req)) return false;
+    const [path = ""] = req.url.split("?");
+    const parts = path.split("/"); // ["", "api", area, name?]
+    if (req.method === "GET") return GUEST_GETS.has(parts[2] ?? "");
+    return (
+      req.method === "POST" &&
+      parts[2] === "tools" &&
+      GUEST_TOOLS.has(parts[3] ?? "")
+    );
+  };
   const ctxOf = (c: CallerRow): ToolCtx => ({
     svc,
     doors,
@@ -89,7 +108,8 @@ export async function startServer(opts: ServerOptions) {
     if (
       req.url.startsWith("/api/") &&
       req.url !== "/api/health" &&
-      !authOf(req)
+      !authOf(req) &&
+      !guestMayUse(req)
     )
       return reply
         .code(401)
@@ -112,9 +132,23 @@ export async function startServer(opts: ServerOptions) {
   );
   app.post("/api/tools/:name", async (req, reply) => {
     const { name } = z.object({ name: z.string() }).parse(req.params);
+    const c = authOf(req);
+    if (!c && name === "bbs_whoami")
+      return reply.send({
+        ok: true,
+        value: { handle: "guest", role: "guest", task: null, budget: null },
+      });
+    // No caller here means the guest gate let it through: bbs_list_lessons only, which ignores the actor.
+    const ctx = c
+      ? ctxOf(c)
+      : {
+          svc,
+          doors,
+          actor: { handle: "guest", role: "guest" },
+        };
     return send(
       reply,
-      await callTool(tools, ctxOf(authOf(req)!), name, req.body),
+      await callTool(tools, ctx as unknown as ToolCtx, name, req.body),
     );
   });
 
@@ -186,7 +220,8 @@ export async function startServer(opts: ServerOptions) {
 
   // R6.1: live feed. `?after=<seq>` replays what the client missed first.
   app.get("/ws", { websocket: true }, (socket, req) => {
-    if (!authOf(req)) return socket.close(4401, "unauthenticated");
+    if (!authOf(req) && !(guestOn && !hasToken(req)))
+      return socket.close(4401, "unauthenticated");
     const after = z.coerce
       .number()
       .int()

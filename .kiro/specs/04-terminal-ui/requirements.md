@@ -37,6 +37,12 @@ The Costume: an ANSI BBS that looks like 1993 and updates live.
   name (replay) it shows `login`.
 - R4.8 The login summary SHALL stay for 10 s or until any key, with the countdown line below the
   summary table.
+- R4.9 WHEN the server has guest read access on (`guestRead` or `GRAVEYARD_GUEST=1`) AND the page
+  has no `#token=`, the terminal SHALL open as a read-only guest (`bbs_whoami` answers `guest`): the
+  title says `GRAVEYARD BBS · Guest`, the login says `Welcome, guest…`, and every key that would
+  change something (N, R, A, P, deny, X) SHALL send nothing and flash that guest mode cannot write.
+  WHEN guest access is off THEN the page SHALL say the BBS is private and to ask the Sysop for a login
+  link. A wrong token SHALL never fall back to guest.
 
 ## R5 Halloween theme (see `.kiro/steering/theme.md`)
 
