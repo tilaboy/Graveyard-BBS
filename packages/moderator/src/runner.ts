@@ -26,6 +26,16 @@ export interface Runner {
   learn(l: HubLesson): Promise<void>;
 }
 
+/** `kill(pid, 0)`: ESRCH means gone; EPERM means it exists under another user. */
+export function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
 type Launch = (
   file: string,
   args: string[],

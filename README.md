@@ -200,7 +200,17 @@ Optional, git-ignored `graveyard.config.json` in the checkout (every key has a d
 |---|---|---|
 | `models` | none: each agent's own model (`auto`) | model per role, for both runners |
 | `moderatorEverySeconds` | `30` | pace of `moderator loop` |
+| `maxAgents` | `"auto"` | most agents alive at once across all threads: `1`..`50`, or `"auto"` = `max(1, min(floor((RAM - 1 GiB) / 512 MiB), cores * 3))`, at most 50 (2 cores / 8 GiB gives 6). Spawns past the cap wait, oldest first, and the thread gets one NOTE. `moderator loop` logs the resolved value |
 | `projectsDir` | `~/graveyard-projects` | where new task repos go |
+
+Moderator behaviour worth knowing:
+
+- **Cap:** at most `maxAgents` agents run at once; further spawns and respawns are deferred, not dropped.
+- **Dependencies:** a `tasks.md` line may end with `(after: 1, 2)` (or `after: 1,2`). That sub-thread
+  starts only when those tasks are `done`. Unknown task numbers are ignored with one NOTE. If every
+  remaining sub-thread waits on another (a cycle), the moderator asks the Sysop once.
+- **Dead agents (cli runner):** each step checks the pid of every agent; a gone agent on a thread that
+  is not done, cancelled or blocked is respawned with a NOTE (at most 2 crash respawns, then `???`).
 
 Set `GH_TOKEN` in the moderator's environment (or sign in with `gh auth login`) so new
 `#arcade` / `#websites` repos are created on GitHub and `#bugfix` fixes come back as pull requests.

@@ -29,7 +29,11 @@ export interface Io {
   /** Where `tasks.md` of a root can be read. */
   tasksMdOf?: (root: string) => string | undefined;
   /** A spawn became a runner call carrying `packet` (the caller keeps it pending until confirmed). */
-  spawned?: (a: SpawnAction, packet: string) => void;
+  spawned?: (a: SpawnAction, packet: string, agentId: string) => void;
+  /** The agent id the runner returned for `handle` (cli runner: a pid), if known. */
+  agentIdOf?: (handle: string) => string | undefined;
+  /** Is the process `pid` alive? Without it no agent is checked. */
+  alive?: (pid: number) => boolean;
 }
 
 export type SpawnAction = Extract<Action, { type: "spawn" }>;
@@ -163,7 +167,7 @@ export async function execute(
           ...(cwd ? { cwd } : {}),
           task: `${header}\n${fitPacket(text, SPAWN_TASK_MAX - header.length - 1)}`,
         });
-        io.spawned?.(a, packet_id);
+        io.spawned?.(a, packet_id, id);
         await note(
           a.thread,
           stamp(`spawn ${a.role} ${a.handle} agent=${id}`, io.now()),
@@ -230,7 +234,14 @@ export async function step(
       const md = io.tasksMdOf?.(root);
       if (md) tasksMd[root] = md;
     }
-    const r = plan(s, log, { ...o, tasksMd });
+    // Agents the cli runner started (numeric id = pid) that no longer run.
+    const dead: Record<string, string> = {};
+    for (const [t, l] of Object.entries(s.live ?? {})) {
+      const id = io.agentIdOf?.(l.handle);
+      if (id && /^\d+$/.test(id) && io.alive && !io.alive(Number(id)))
+        dead[t] = id;
+    }
+    const r = plan(s, log, { ...o, tasksMd, dead });
     s = r.state;
     all.push(...r.actions);
     const done = await execute(r.actions, io, o.project);

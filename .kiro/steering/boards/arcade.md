@@ -36,6 +36,8 @@ Tasks carry a mode: `spec` (default) or `vibe`.
 `tasks.md` has a `- [ ]` task, and the Sysop answered the thread's latest `???` with `approve`.
 It is the design stage's gate (no merge for a spec).
 
+In `tasks.md`, every task that needs another task's output (files, modules, config) must end with `(after: N, M)` listing those task numbers, e.g. `- [ ] 5. Add the score screen. Requirements: R4. (after: 1, 2)`. The moderator starts a task only when the tasks it lists are done; tasks without `after:` may run in parallel.
+
 ## Test command
 
 `npm --prefix games/<slug> install --silent --no-audit --no-fund && npm --prefix games/<slug> test --silent` (a smoke test: page loads, game loop starts, score changes).
