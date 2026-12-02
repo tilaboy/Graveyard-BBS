@@ -91,7 +91,9 @@ describe("boards", () => {
       glob: "package.json",
       lock: "lockfile",
     });
-    expect(b["websites"]?.testCommand).toBe("npm test --silent");
+    expect(b["websites"]?.testCommand).toBe(
+      "npm install --silent --no-audit --no-fund && npm test --silent",
+    );
     expect(b["arcade"]?.doors["publish"]).toEqual(["release"]);
     expect(b["slides"]?.doors["publish"]).toEqual(["release"]);
     expect(parseBoard("x", "no tables").doors).toEqual({});

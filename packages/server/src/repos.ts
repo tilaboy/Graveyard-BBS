@@ -178,8 +178,10 @@ async function githubRepo(config: Config, url: string): Promise<RepoResult> {
       `${url} is not a GitHub repo URL`,
       "Use https://github.com/<owner>/<repo>.",
     );
-  const clean = `https://github.com/${owner}/${repo}`;
-  const dir = join(projectsDirOf(config), repo);
+  // GitHub names are case-insensitive: O/R and o/r are one repo, so they share one clone
+  // (on a case-sensitive disk, "R" and "r" would otherwise be two folders and two clones).
+  const clean = `https://github.com/${owner}/${repo}`.toLowerCase();
+  const dir = join(projectsDirOf(config), repo.toLowerCase());
   if (existsSync(dir)) {
     const o = await run("git", ["remote", "get-url", "origin"], dir, 15_000);
     if (o.code === 0 && same(o.out, clean))
