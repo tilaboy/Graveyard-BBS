@@ -135,7 +135,9 @@ async function main(argv: string[]) {
     const cfg = loadModeratorConfig(process.cwd());
     const every = cfg.moderatorEverySeconds;
     const rest = argv.filter((a) => a !== "loop");
-    console.error(`moderator loop: one step every ${every} s, max ${cfg.maxAgents} agents`);
+    console.error(
+      `moderator loop: one step every ${every} s, max ${cfg.maxAgents} agents`,
+    );
     for (;;) {
       spawnSync(process.execPath, [process.argv[1] ?? "", "step", ...rest], {
         stdio: "inherit",

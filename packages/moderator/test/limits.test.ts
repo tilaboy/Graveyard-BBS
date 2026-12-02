@@ -90,17 +90,22 @@ describe("(after: N) dependencies", () => {
   it("parses paren and bare forms, case-insensitively, and strips them from the text", () => {
     const md =
       "- [ ] 1. a\n- [ ] 2. b (after: 1)\n- [ ] 3. c After: 1,2\n- [x] 4. d (after: 1)\n- [ ] 5. e (AFTER: 2 , 3).\n";
-    expect(taskItems(md).map((i) => i.after)).toEqual([[], [1], [1, 2], [1], [2, 3]]);
+    expect(taskItems(md).map((i) => i.after)).toEqual([
+      [],
+      [1],
+      [1, 2],
+      [1],
+      [2, 3],
+    ]);
     expect(unchecked(md)).toEqual(["a", "b", "c", "e"]);
   });
 
   it("a sub-thread waits until its dependencies are done", () => {
-    const md = "- [ ] 1. a\n- [ ] 2. b (after: 1)\n- [ ] 3. c after: 1,2\n- [ ] 4. d\n";
+    const md =
+      "- [ ] 1. a\n- [ ] 2. b (after: 1)\n- [ ] 3. c after: 1,2\n- [ ] 4. d\n";
     const { log, o, state, first } = built(md);
     expect(names(first.actions)).toEqual([B(1), B(4)]);
-    expect(of(first.actions, "open").map((a) => a.text)).toContain(
-      "build: b",
-    );
+    expect(of(first.actions, "open").map((a) => a.text)).toContain("build: b");
     done(log, 1);
     const b = plan(state, log.events, o);
     expect(names(b.actions)).toEqual([B(2)]);
@@ -145,7 +150,10 @@ describe("dead agent respawn", () => {
     const o = opts();
     return { log, o, state: plan(initialState(), log.events, o).state };
   };
-  const gone = (o: ReturnType<typeof opts>) => ({ ...o, dead: { [T]: "4242" } });
+  const gone = (o: ReturnType<typeof opts>) => ({
+    ...o,
+    dead: { [T]: "4242" },
+  });
 
   for (const status of ["running", undefined] as const)
     it(`respawns once with a NOTE (${status ?? "ACKed, never running"}), then at most MAX_RESPAWNS`, () => {
