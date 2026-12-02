@@ -25,7 +25,7 @@ import {
   type Bbs,
   type Io,
 } from "../src/execute.js";
-import { loadModeratorConfig } from "../src/config.js";
+import { autoMaxAgents, loadModeratorConfig } from "../src/config.js";
 import { initialState, seedHub, type State } from "../src/planner.js";
 import { agentName, KiroCliRunner, KiroCrewRunner } from "../src/runner.js";
 import {
@@ -672,9 +672,11 @@ describe("runners", () => {
 
   it("loadModeratorConfig: defaults without a file, values from graveyard.config.json", () => {
     const d = mkdtempSync(join(tmpdir(), "gy-modcfg-"));
-    expect(loadModeratorConfig(d)).toEqual({
+    const box = { totalmem: 8 * 1024 ** 3, cpus: 2 };
+    expect(loadModeratorConfig(d, box)).toEqual({
       models: {},
       moderatorEverySeconds: 30,
+      maxAgents: 6,
     });
     writeFileSync(
       join(d, "graveyard.config.json"),
@@ -684,15 +686,70 @@ describe("runners", () => {
         moderatorEverySeconds: 300,
       }),
     );
-    expect(loadModeratorConfig(d)).toEqual({
+    expect(loadModeratorConfig(d, box)).toEqual({
       models: { designer: "claude-sonnet-5.5" },
       moderatorEverySeconds: 300,
+      maxAgents: 6,
     });
     writeFileSync(
       join(d, "graveyard.config.json"),
       JSON.stringify({ models: { builder: "x; rm -rf /" } }),
     );
     expect(() => loadModeratorConfig(d)).toThrow();
+  });
+
+  it("maxAgents: auto from the machine, an explicit number wins, out of range throws", () => {
+    const G = 1024 ** 3;
+    expect(autoMaxAgents({ totalmem: 8 * G, cpus: 2 })).toBe(6);
+    expect(autoMaxAgents({ totalmem: 64 * G, cpus: 16 })).toBe(48);
+    expect(autoMaxAgents({ totalmem: G, cpus: 1 })).toBe(1);
+    const d = mkdtempSync(join(tmpdir(), "gy-modcap-"));
+    const box = { totalmem: 8 * G, cpus: 2 };
+    const set = (maxAgents: unknown) =>
+      writeFileSync(
+        join(d, "graveyard.config.json"),
+        JSON.stringify({ maxAgents }),
+      );
+    set("auto");
+    expect(loadModeratorConfig(d, box).maxAgents).toBe(6);
+    set(2);
+    expect(loadModeratorConfig(d, box).maxAgents).toBe(2);
+    set(50);
+    expect(loadModeratorConfig(d, box).maxAgents).toBe(50);
+    for (const bad of [0, 51, 1.5, "many"]) {
+      set(bad);
+      expect(() => loadModeratorConfig(d, box)).toThrow();
+    }
+  });
+
+  it("step checks the liveness of numeric agent ids and respawns a gone agent once", async () => {
+    const w = world();
+    await w.as("sysop", "sysop")("bbs_create_task", {
+      thread_id: "slides-deck",
+      text: "Deck",
+    });
+    const o = opts();
+    const s = (await step(initialState(), w.io, o)).state;
+    const runs = () => w.runner.calls.filter((c) => c.tool === "spawn_run");
+    expect(runs()).toHaveLength(1);
+    w.io.agentIdOf = () => "4242";
+    w.io.alive = () => true;
+    await step(s, w.io, o);
+    expect(runs()).toHaveLength(1);
+    // A Crew id is not a pid: never checked.
+    w.io.agentIdOf = () => "agent-abc";
+    w.io.alive = () => false;
+    await step(s, w.io, o);
+    expect(runs()).toHaveLength(1);
+    w.io.agentIdOf = () => "4242";
+    const r = await step(s, w.io, o);
+    expect(runs()).toHaveLength(2);
+    expect(r.state.respawns["slides-deck-outline"]).toBe(1);
+    expect(
+      w.svc.p.tasks["slides-deck-outline"]!.posts.some((p) =>
+        p.text.includes("agent 4242 is gone, respawning"),
+      ),
+    ).toBe(true);
   });
 
   it("every role maps to an agent file that exists, in the app and in .kiro", () => {

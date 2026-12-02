@@ -47,8 +47,18 @@ interface StageRec {
 }
 interface RootRec {
   work: Stage[];
-  /** Threads opened but not yet spawned (parallel limit, R3.1). */
+  /** Threads opened but not yet spawned (parallel limit, R3.1, or `(after: N)` dependencies). */
   waiting: string[];
+  /** Sub-thread -> the sub-threads that must be done first (from `(after: N)` in tasks.md). */
+  after?: Record<string, string[]>;
+}
+
+/** A spawn held back because maxAgents agents are alive; sent oldest first when a slot frees. */
+export interface DeferredSpawn {
+  thread: string;
+  role: string;
+  handle: string;
+  resume: boolean;
 }
 
 /** Plain JSON: persist it, or rebuild it with `recover`. */
@@ -68,6 +78,12 @@ export interface State {
   gateAsked: string[];
   gated: string[];
   advanced: string[];
+  /** Spawns waiting for a free agent slot, oldest first. */
+  deferred: DeferredSpawn[];
+  /** The agent last spawned on each thread (counts against maxAgents until the thread ends). */
+  live: Record<string, { handle: string; role: string }>;
+  /** Threads that already got the "waits for a free agent slot" NOTE. */
+  capNoted: string[];
 }
 
 export const initialState = (): State => ({
@@ -85,6 +101,9 @@ export const initialState = (): State => ({
   gateAsked: [],
   gated: [],
   advanced: [],
+  deferred: [],
+  live: {},
+  capNoted: [],
 });
 
 export interface Opts {
@@ -97,6 +116,12 @@ export interface Opts {
   parallel?: number;
   /** `tasks.md` text per root thread, read from the file area by the caller (the planner does no I/O). */
   tasksMd?: Record<string, string>;
+  /** Most agents alive at once across all threads (default 5). */
+  maxAgents?: number;
+  /** Thread -> agent id of its agent when the caller found that agent gone (the planner does no I/O). */
+  dead?: Record<string, string>;
+  /** Threads whose cli agent (pid) was checked and still runs. */
+  alive?: string[];
 }
 
 const WORK_ROLES = ["designer", "builder", "reviewer", "release", "artist"];
@@ -134,11 +159,37 @@ export function isSpecStage(
   );
 }
 
+export interface TaskItem {
+  /** The task number written in the line, if any. */
+  num: number | undefined;
+  checked: boolean;
+  /** Text without the trailing `(after: ...)`. */
+  text: string;
+  /** Task numbers from a trailing `(after: 1, 2)` / `after: 1,2`. */
+  after: number[];
+}
+
+const AFTER = /\s*\(?\bafter:\s*(\d+(?:\s*,\s*\d+)*)\s*\)?\s*\.?\s*$/i;
+
+/** Top-level items of a Kiro `tasks.md`: `- [ ] 3. text (after: 1, 2)`. */
+export function taskItems(md = ""): TaskItem[] {
+  return [...md.matchAll(/^- \[( |x|X)\] (?:(\d+)\.\s*)?(.+)$/gm)].map((m) => {
+    const line = m[3]!.trim();
+    const a = AFTER.exec(line);
+    return {
+      num: m[2] ? Number(m[2]) : undefined,
+      checked: m[1] !== " ",
+      text: a ? line.slice(0, a.index).trim() : line,
+      after: a ? [...a[1]!.matchAll(/\d+/g)].map((n) => Number(n[0])) : [],
+    };
+  });
+}
+
 /** Unchecked top-level items of a Kiro `tasks.md`: `- [ ] 3. text`. */
 export function unchecked(md = ""): string[] {
-  return [...md.matchAll(/^- \[ \] (?:\d+\.\s*)?(.+)$/gm)].map((m) =>
-    m[1]!.trim(),
-  );
+  return taskItems(md)
+    .filter((i) => !i.checked)
+    .map((i) => i.text);
 }
 
 /** R10.1: a request to skip tests or review is forwarded with the rule; everything else is forwarded as data. */
@@ -232,12 +283,20 @@ export function plan(
   log: readonly Event[],
   o: Opts,
 ): { state: State; actions: Action[] } {
-  const s = structuredClone(state);
+  // A state saved before maxAgents/`after:` existed lacks these fields: fill them in.
+  const s: State = { ...initialState(), ...structuredClone(state) };
   const p: Projections = fold(log);
   const actions: Action[] = [];
   const self = o.self ?? "moderator";
   const sysop = o.sysop ?? "sysop";
   const limit = o.parallel ?? 3;
+  const cap = o.maxAgents ?? 5;
+  const dead = o.dead ?? {};
+  const aliveNow = new Set(o.alive ?? []);
+  const started = new Set<string>();
+  const finished = (t: string) =>
+    p.tasks[t]?.status === "done" || p.tasks[t]?.status === "cancelled";
+  for (const t of Object.keys(s.live)) if (finished(t)) delete s.live[t];
   // A saved state keeps the stage list from routing time. Rebuild it from the current
   // pipeline, so a root routed before the review stage was worked still gets it.
   for (const [id, r] of Object.entries(s.roots))
@@ -246,13 +305,15 @@ export function plan(
   const goalOf = (t: string) =>
     `${p.tasks[s.stages[t]?.root ?? t]?.text ?? ""} ${p.tasks[t]?.text ?? ""}`;
 
-  const spawn = (
+  const start = (
     thread: string,
     role: string,
     handle: string,
     resume: boolean,
   ) => {
     s.agents[thread] = (s.agents[thread] ?? 0) + 1;
+    s.live[thread] = { handle, role };
+    started.add(thread);
     const spec = isSpecStage(o.pipelines, s.stages[thread], thread);
     actions.push({
       type: "spawn",
@@ -268,6 +329,38 @@ export function plan(
       ),
       ...(spec ? { spec } : {}),
     });
+  };
+
+  /** Agents alive on other threads. A thread's own agent is replaced by its next spawn, so it takes no extra slot. */
+  const liveOthers = (thread: string) =>
+    Object.keys(s.live).filter((t) => t !== thread && !finished(t)).length;
+
+  /** Every spawn goes through here: past maxAgents it is queued (oldest first), not dropped. */
+  const spawn = (
+    thread: string,
+    role: string,
+    handle: string,
+    resume: boolean,
+  ) => {
+    const queued = s.deferred.findIndex((d) => d.thread === thread);
+    if (liveOthers(thread) < cap) {
+      if (queued >= 0) s.deferred.splice(queued, 1);
+      start(thread, role, handle, resume);
+      return;
+    }
+    // The thread's previous agent is over (it asked for review, or died): it holds no slot.
+    delete s.live[thread];
+    const d = { thread, role, handle, resume };
+    if (queued >= 0) s.deferred[queued] = d;
+    else s.deferred.push(d);
+    if (!s.capNoted.includes(thread)) {
+      s.capNoted.push(thread);
+      actions.push({
+        type: "note",
+        thread,
+        text: `${handle} waits for a free agent slot (maxAgents ${cap}).`,
+      });
+    }
   };
 
   const escalate = (thread: string, text: string) => {
@@ -300,9 +393,29 @@ export function plan(
     }
   };
 
-  const startNext = (thread: string) => {
-    const w = s.roots[s.stages[thread]?.root ?? ""]?.waiting.shift();
-    if (w) spawn(w, s.stages[w]!.role, s.stages[w]!.handle, false);
+  const inFlight = (rootId: string, idx: number) => {
+    const waiting = s.roots[rootId]?.waiting ?? [];
+    return Object.entries(s.stages).filter(
+      ([id, r]) =>
+        r.root === rootId &&
+        r.idx === idx &&
+        !waiting.includes(id) &&
+        !finished(id),
+    ).length;
+  };
+
+  /** Start waiting sub-threads whose `after` threads are done, while the stage is under its parallel limit. */
+  const release = (rootId: string) => {
+    const root = s.roots[rootId];
+    if (!root) return;
+    for (const t of [...root.waiting]) {
+      const rec = s.stages[t]!;
+      if (inFlight(rootId, rec.idx) >= limit) continue;
+      if (!(root.after?.[t] ?? []).every((d) => p.tasks[d]?.status === "done"))
+        continue;
+      root.waiting = root.waiting.filter((x) => x !== t);
+      spawn(t, rec.role, rec.handle, false);
+    }
   };
 
   const startStage = (rootId: string, idx: number) => {
@@ -316,12 +429,28 @@ export function plan(
       });
       return;
     }
-    const items = st.role === "builder" ? unchecked(o.tasksMd?.[rootId]) : [];
+    const all = st.role === "builder" ? taskItems(o.tasksMd?.[rootId]) : [];
+    const items = all.filter((i) => !i.checked);
+    const idOf = new Map<number, string>();
+    const checked = new Set<number>();
+    all.forEach((it, k) => {
+      const n = it.num ?? k + 1;
+      if (it.checked) checked.add(n);
+      else idOf.set(n, `${rootId}-${st.name}-${items.indexOf(it) + 1}`);
+    });
+    const unknown: string[] = [];
     const targets = items.length
-      ? items.map((it, i) => ({
-          id: `${rootId}-${st.name}-${i + 1}`,
-          text: `${st.name}: ${it}`,
-        }))
+      ? items.map((it, i) => {
+          const id = `${rootId}-${st.name}-${i + 1}`;
+          const deps: string[] = [];
+          for (const n of it.after) {
+            const d = idOf.get(n);
+            if (d) deps.push(d);
+            else if (!checked.has(n)) unknown.push(`${id} after ${n}`);
+          }
+          if (deps.length) (root.after ??= {})[id] = deps;
+          return { id, text: `${st.name}: ${it.text}` };
+        })
       : [
           {
             id: `${rootId}-${st.name}`,
@@ -334,7 +463,13 @@ export function plan(
         thread: rootId,
         text: `Splitting ${st.name} into ${items.length} sub-threads, ${Math.min(limit, items.length)} at a time.`,
       });
-    targets.forEach((t, i) => {
+    if (unknown.length)
+      actions.push({
+        type: "note",
+        thread: rootId,
+        text: `tasks.md names tasks that do not exist (${unknown.join(", ")}); ignoring those dependencies.`,
+      });
+    targets.forEach((t) => {
       const handle = `${st.role}-${t.id}`;
       s.stages[t.id] = {
         root: rootId,
@@ -350,10 +485,21 @@ export function plan(
         parent: rootId,
         assigned: handle,
       });
-      if (i < limit) spawn(t.id, st.role, handle, false);
-      else root.waiting.push(t.id);
+      root.waiting.push(t.id);
     });
+    release(rootId);
   };
+
+  // Slots freed since the last step go to the oldest deferred spawns first.
+  for (const d of [...s.deferred]) {
+    if (finished(d.thread)) {
+      s.deferred = s.deferred.filter((x) => x !== d);
+      continue;
+    }
+    if (liveOthers(d.thread) >= cap) break;
+    s.deferred = s.deferred.filter((x) => x !== d);
+    start(d.thread, d.role, d.handle, d.resume);
+  }
 
   const crashed = new Set<string>();
   for (const e of log) {
@@ -400,11 +546,9 @@ export function plan(
         spawn(t, "reviewer", closerOf(t, rec.role), false);
       else if (e.body.to === "done") {
         distil(t);
-        startNext(t);
         s.pendingGate.push(t);
       } else if (e.body.to === "cancelled") {
         distil(t);
-        startNext(t);
       }
     } else if (e.type === "REVIEW" && rec && e.body.verdict === "reject") {
       s.rejects[t] = (s.rejects[t] ?? 0) + 1;
@@ -418,6 +562,16 @@ export function plan(
       // Several locks of one task can expire together: one respawn.
       if (crashed.has(t)) continue;
       crashed.add(t);
+      // The thread's current agent still runs (it may be the replacement a dead-agent respawn
+      // started, or a slow agent that missed a heartbeat): another spawn would be a duplicate.
+      if (s.live[t] && aliveNow.has(t)) {
+        actions.push({
+          type: "note",
+          thread: t,
+          text: "lease expired, but its agent still runs: not respawning",
+        });
+        continue;
+      }
       s.respawns[t] = (s.respawns[t] ?? 0) + 1;
       if (s.respawns[t]! <= MAX_RESPAWNS) {
         actions.push({
@@ -484,6 +638,40 @@ export function plan(
       s.advanced.push(key);
       startStage(rec.root, rec.idx + 1);
     }
+  }
+
+  // The cli runner's agent is gone (found by the caller): respawn it once per step through
+  // the crash path. A blocked thread waits for the Sysop on purpose; a thread just spawned is new.
+  for (const [t, id] of Object.entries(dead)) {
+    const l = s.live[t];
+    if (!l || started.has(t) || finished(t) || p.tasks[t]?.status === "blocked")
+      continue;
+    delete s.live[t];
+    s.respawns[t] = (s.respawns[t] ?? 0) + 1;
+    if (s.respawns[t]! <= MAX_RESPAWNS) {
+      actions.push({
+        type: "note",
+        thread: t,
+        text: `agent ${id} is gone, respawning`,
+      });
+      spawn(t, l.role, l.handle, true);
+    } else
+      escalate(
+        t,
+        `??? ${t} was respawned ${MAX_RESPAWNS} times and died again. Sysop, decide.`,
+      );
+  }
+
+  // Sub-threads freed by a finished sibling or dependency start now. If nothing of a stage is
+  // in flight and the rest still wait, their `after` chain can never finish: ask once.
+  for (const [rootId, root] of Object.entries(s.roots)) {
+    release(rootId);
+    for (const idx of new Set(root.waiting.map((t) => s.stages[t]!.idx)))
+      if (inFlight(rootId, idx) === 0)
+        escalate(
+          rootId,
+          `??? Every remaining sub-thread waits on another that cannot finish (${root.waiting.join(", ")}). Check the (after: N) lines in tasks.md for a cycle, Sysop.`,
+        );
   }
 
   const fresh = log.filter((e) => e.seq > s.cursor);

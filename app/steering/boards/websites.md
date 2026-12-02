@@ -21,6 +21,8 @@ Each task gets its own new git repo (the Sysop names it in the new-task form), c
 
 The moderator may split `build` into one sub-thread per unchecked task in `tasks.md`.
 
+Every task that needs another task's output (files, modules, config) must end with `(after: N, M)` listing those task numbers, e.g. `- [ ] 5. Add the score screen. Requirements: R4. (after: 1, 2)`. The moderator starts a task only when the tasks it lists are done; tasks without `after:` may run in parallel.
+
 ## Doors
 
 | Door | Roles | Lock needed |

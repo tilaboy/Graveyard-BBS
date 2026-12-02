@@ -8,7 +8,7 @@ import { loadModeratorConfig } from "./config.js";
 import { step, type Bbs, type SpawnAction } from "./execute.js";
 import { loadPipelines } from "./pipeline.js";
 import { recover, seedHub, storedCursor, type State } from "./planner.js";
-import { KiroCliRunner, KiroCrewRunner } from "./runner.js";
+import { KiroCliRunner, KiroCrewRunner, pidAlive } from "./runner.js";
 import {
   migrateAgents,
   ownerOf,
@@ -27,7 +27,8 @@ graveyard-moderator respawn <thread> [--role ROLE]           queue a spawn (defa
 
 Env: GRAVEYARD_URL (default http://127.0.0.1:2626), GRAVEYARD_TOKEN (the moderator's token).
 Optional graveyard.config.json (git-ignored): "models": {"<role>": "<model id>"} (default: the agent's
-own model, "auto"), "moderatorEverySeconds": N (default 30).
+own model, "auto"), "moderatorEverySeconds": N (default 30),
+"maxAgents": 1..50 or "auto" (default: from the machine's RAM and cores).
 "step" prints JSON: crew_calls (Kiro Crew tool calls YOU must make), errors, actions.
 A spawn_run stays pending, and is sent again each step with a fresh token, until "agent" confirms it.`;
 
@@ -131,9 +132,12 @@ async function main(argv: string[]) {
       throw new Error(
         "loop needs --runner cli: crew calls must be made by a Kiro Crew session",
       );
-    const every = loadModeratorConfig(process.cwd()).moderatorEverySeconds;
+    const cfg = loadModeratorConfig(process.cwd());
+    const every = cfg.moderatorEverySeconds;
     const rest = argv.filter((a) => a !== "loop");
-    console.error(`moderator loop: one step every ${every} s`);
+    console.error(
+      `moderator loop: one step every ${every} s, max ${cfg.maxAgents} agents`,
+    );
     for (;;) {
       spawnSync(process.execPath, [process.argv[1] ?? "", "step", ...rest], {
         stdio: "inherit",
@@ -147,9 +151,11 @@ async function main(argv: string[]) {
     return;
   }
   const { url, bbs } = connect();
+  const { models, maxAgents } = loadModeratorConfig(process.cwd());
   const opts = {
     pipelines: loadPipelines(resolve(values.boards)),
     project: values.project,
+    maxAgents,
   };
   // R7.1: resume from the state file, or rebuild it from the log up to the cursor note.
   const log = await bbs.events();
@@ -158,7 +164,6 @@ async function main(argv: string[]) {
   if (hub.ok)
     state = seedHub(state, hub.value as Parameters<typeof seedHub>[1]);
 
-  const { models } = loadModeratorConfig(process.cwd());
   const crew = new KiroCrewRunner(agents, models);
   const runner =
     values.runner === "cli"
@@ -172,8 +177,15 @@ async function main(argv: string[]) {
     cwdOf: async (t: string) =>
       worktreeOf(dataDir, process.cwd(), fold(await bbs.events()).tasks, t),
     tasksMdOf: (root: string) => tasksMdOf(dataDir, root),
-    spawned: (a: SpawnAction, packet: string) =>
-      track(pending, a, packet, Date.now()),
+    spawned: (a: SpawnAction, packet: string, id: string) => {
+      track(pending, a, packet, Date.now());
+      // The cli runner's id is the child's pid: keep it to see later whether the agent is gone.
+      if (runner !== crew) agents[a.handle] = id;
+    },
+    // Crew ids are not pids: only the cli runner's agents are checked.
+    ...(runner !== crew
+      ? { agentIdOf: (h: string) => agents[h], alive: pidAlive }
+      : {}),
   };
   // Spawns sent before and never confirmed, plus `respawn` requests. The cli runner starts its
   // process itself, so its spawns need no confirmation: the ledger is cleared after the step.
@@ -181,6 +193,7 @@ async function main(argv: string[]) {
   const r = await step(state, io, opts);
   writeJson(stateFile, r.state);
   writeJson(pendingFile, runner === crew ? pending : {});
+  if (runner !== crew) writeJson(agentsFile, agents);
   console.log(
     JSON.stringify(
       {

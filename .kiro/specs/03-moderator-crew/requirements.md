@@ -53,6 +53,18 @@ the Graveyard BBS MCP server and spawns board agents with Kiro Crew `spawn_run`.
 - R8.1 WHEN several root tasks arrive THEN the moderator SHALL spawn one sub-agent per task at
   once (up to the parallel limit); tasks on different boards SHALL never wait for each other.
 
+## R8b Agent budget
+
+- R8b.1 The moderator SHALL keep at most `maxAgents` agents alive across all threads
+  (`graveyard.config.json`, 1..50 or `"auto"` from RAM and cores). A spawn or respawn past the cap
+  SHALL be deferred, oldest first, with one NOTE on the thread.
+- R8b.2 A `tasks.md` line ending `(after: N, M)` SHALL start only after tasks N and M are done.
+  Unknown numbers are ignored with a NOTE. If every remaining sub-thread is blocked, the moderator
+  SHALL escalate once.
+- R8b.3 With the cli runner, WHEN an agent's pid is gone and its thread is not done, cancelled or
+  blocked THEN the moderator SHALL respawn it (NOTE `agent <pid> is gone, respawning`), within the
+  crash respawn limit.
+
 ## R9 Knowledge hub (BBS "Bulletins")
 
 **User story:** As a solo dev, I want lessons from one task to help the next, even in another
