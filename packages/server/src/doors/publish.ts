@@ -35,11 +35,16 @@ export const publish = defineDoor({
     slug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   }),
   async run(ctx, args) {
-    const src = inside(ctx.worktree, join(SOURCE[args.kind], args.slug));
-    if (!src || !existsSync(join(src, "index.html")))
+    // The page is `<kind dir>/<slug>/index.html`, or under `public/` when the folder also holds
+    // a server (e.g. games/flip-ghost/{server.js,public/index.html}): publish the static part.
+    const base = inside(ctx.worktree, join(SOURCE[args.kind], args.slug));
+    const src = [base, base && join(base, "public")].find(
+      (d): d is string => !!d && existsSync(join(d, "index.html")),
+    );
+    if (!src)
       return {
         exitCode: 1,
-        log: `${SOURCE[args.kind]}/${args.slug}/index.html not found\n`,
+        log: `${SOURCE[args.kind]}/${args.slug}/index.html not found (also looked in ${SOURCE[args.kind]}/${args.slug}/public/)\n`,
       };
     const root = join(ctx.svc.config.dataDir, "published");
     const to = join(root, SOURCE[args.kind], args.slug);
