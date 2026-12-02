@@ -19,6 +19,7 @@ import { answer } from "../../server/src/sysop.js";
 import { buildTools, callTool, type ToolCtx } from "../../server/src/tools.js";
 import {
   answerLines,
+  rulingLines,
   fitPacket,
   isApprove,
   SPAWN_TASK_MAX,
@@ -618,6 +619,35 @@ describe("the spawn header states the Sysop's latest answer", () => {
     expect(
       answerLines({ seq: 9, text: "x".repeat(400) }, "designer")[0],
     ).toContain("…");
+  });
+});
+
+describe("a reviewer is told the Sysop's rulings", () => {
+  it("lists non-approve answers newest last, with the final-say rule", () => {
+    const l = rulingLines([
+      { seq: 951, text: "rename the README source" },
+      { seq: 961, text: "approve" },
+      { seq: 1363, text: "No need to change design.md, leave it as it is" },
+    ]);
+    expect(l[0]).toContain("final say");
+    expect(l[1]).toBe('- #951: "rename the README source"');
+    expect(l[2]).toContain("#1363");
+    expect(l.join(" ")).not.toContain("#961");
+    expect(l.at(-1)).toContain("Never reject for a point the Sysop ruled on");
+  });
+  it("no rulings, or only approvals: nothing", () => {
+    expect(rulingLines([])).toEqual([]);
+    expect(rulingLines([{ seq: 1, text: "approve" }])).toEqual([]);
+  });
+  it("keeps the last 5 and clips long text", () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({
+      seq: i,
+      text: `r${i}`,
+    }));
+    const l = rulingLines(many);
+    expect(l.filter((x) => x.startsWith("- #"))).toHaveLength(5);
+    expect(l[1]).toContain("#2");
+    expect(rulingLines([{ seq: 1, text: "y".repeat(400) }])[1]).toContain("…");
   });
 });
 
