@@ -32,6 +32,7 @@ import {
   threadsOf,
   treeTasks,
   boardOf,
+  displayName,
   type State,
   type View,
   type NewTaskForm,
@@ -75,7 +76,7 @@ const cut = (s: string, n: number): string => truncate(stripUnsafe(s), n);
 
 // ---- login / menu ----------------------------------------------------------
 
-function login(s: State, v: View): string[] {
+function login(s: State, v: View, room: number): string[] {
   const p = progress(v, "login", MOTION.login);
   const shown = Math.ceil(p * ART.length);
   const lines = ART.map((l, i) => (i < shown ? sgr(COLOR.sysop, l) : ""));
@@ -90,19 +91,32 @@ function login(s: State, v: View): string[] {
     1,
     Math.ceil((LOGIN_AUTO_MS - (v.now - (v.fx["login"] ?? v.now))) / 1000),
   );
-  return [
+  const out = [
     bat,
     ...lines.map((l) => `  ${l}`),
     "",
     ...TOMBS.map((l) => sgr(COLOR.note, `  ${l}`)),
     "",
+    ...(s.me
+      ? [
+          sgr(
+            `${COLOR.sysop};${COLOR.bold}`,
+            `  ${EMOJI.sysop} Welcome back, ${displayName(s.me)}. The crypt kept your seat warm.`,
+          ),
+        ]
+      : []),
     `  Node 1 · 14400 baud · ${n} caller${n === 1 ? "" : "s"} ${WORDS.online}`,
     `  ${EMOJI.lesson} Bulletins: ${s.lessons.length} new lesson${s.lessons.length === 1 ? "" : "s"}`,
     "",
-    sgr(COLOR.dim, `  Press any key to enter… entering in ${left}…`),
-    "",
     ...boardSummary(s, v),
   ];
+  const hint = sgr(
+    COLOR.dim,
+    `  Press any key to enter the boards… or wait, entering in ${left}…`,
+  );
+  // The hint sits below the summary table; on a short screen the table's tail gives way, not the hint.
+  const top = out.slice(0, Math.max(0, room - 2));
+  return [...top, "", hint];
 }
 
 /** Login summary: per board and in total, tasks by status, open ASKs and stalled tasks. */
@@ -1157,7 +1171,7 @@ export function render(s: State, v: View): string {
   let body: string[];
   switch (v.screen) {
     case "login":
-      body = login(s, v);
+      body = login(s, v, bodyRoom);
       break;
     case "tree":
       body = tree(s, v, bodyRoom);
@@ -1214,7 +1228,11 @@ export function render(s: State, v: View): string {
     );
     fb.slice(0, body.length).forEach((l, i) => (body[top + i] = left + l));
   }
-  const left = ` ${sgr(`${COLOR.sysop};${COLOR.bold}`, "GRAVEYARD BBS")} ${sgr(COLOR.dim, `· ${TITLES[v.screen] ?? v.screen}`)}`;
+  const title =
+    v.screen === "login" && s.me
+      ? displayName(s.me)
+      : (TITLES[v.screen] ?? v.screen);
+  const left = ` ${sgr(`${COLOR.sysop};${COLOR.bold}`, "GRAVEYARD BBS")} ${sgr(COLOR.dim, `· ${title}`)}`;
   const right = sgr(COLOR.dim, `sound ${v.muted ? "off" : "on"} [M] `);
   const header =
     left + " ".repeat(Math.max(1, v.cols - vlen(left) - vlen(right))) + right;
