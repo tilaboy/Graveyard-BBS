@@ -6,8 +6,12 @@ type Server = Awaited<ReturnType<typeof startServer>>;
 /** Open the feed; resolve with how it ended: the close code, or "open" once a frame or an open arrives. */
 const feed = (url: string, query = ""): Promise<number | "open"> =>
   new Promise((done) => {
-    const ws = new WebSocket(url.replace(/^http/, "ws") + "/ws?after=0" + query);
-    ws.addEventListener("open", () => setTimeout(() => (ws.close(), done("open")), 100));
+    const ws = new WebSocket(
+      url.replace(/^http/, "ws") + "/ws?after=0" + query,
+    );
+    ws.addEventListener("open", () =>
+      setTimeout(() => (ws.close(), done("open")), 100),
+    );
     ws.addEventListener("close", (e) => done(e.code));
   });
 
@@ -69,9 +73,13 @@ describe("guest read access (spec 04 R4.9)", () => {
   it("on: a wrong token stays 401 (no fallback to guest)", async () => {
     const { url } = await boot(true);
     const bad = { authorization: "Bearer nope" };
-    expect((await fetch(`${url}/api/events`, { headers: bad })).status).toBe(401);
+    expect((await fetch(`${url}/api/events`, { headers: bad })).status).toBe(
+      401,
+    );
     expect((await fetch(`${url}/api/events?token=nope`)).status).toBe(401);
-    expect((await post(url, "/api/tools/bbs_whoami", { headers: bad })).status).toBe(401);
+    expect(
+      (await post(url, "/api/tools/bbs_whoami", { headers: bad })).status,
+    ).toBe(401);
     expect(await feed(url, "&token=nope")).toBe(4401);
   });
 

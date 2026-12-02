@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../src/session.js";
 import { GUEST_FLASH, GUEST_GREETING, PRIVATE_MSG } from "../src/state.js";
-import { fakeSource, plain, settle, stateOf, T0, threeThreads } from "./helpers.js";
+import {
+  fakeSource,
+  plain,
+  settle,
+  stateOf,
+  T0,
+  threeThreads,
+} from "./helpers.js";
 
 const DOWN = "\x1b[B";
 

@@ -462,7 +462,9 @@ export class LiveSource extends Base implements Source {
   }
 
   private tokenQuery(sep: string): string {
-    return this.o.token ? `${sep}token=${encodeURIComponent(this.o.token)}` : "";
+    return this.o.token
+      ? `${sep}token=${encodeURIComponent(this.o.token)}`
+      : "";
   }
 
   /** Pull events we have not seen, so the screen updates even if the socket lags. */

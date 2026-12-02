@@ -102,13 +102,13 @@ function login(s: State, v: View, room: number): string[] {
     ...(s.me === GUEST
       ? [sgr(`${COLOR.sysop};${COLOR.bold}`, `  ${GUEST_GREETING}`)]
       : s.me
-      ? [
-          sgr(
-            `${COLOR.sysop};${COLOR.bold}`,
-            `  ${EMOJI.sysop} Welcome back, ${displayName(s.me)}. The crypt kept your seat warm.`,
-          ),
-        ]
-      : []),
+        ? [
+            sgr(
+              `${COLOR.sysop};${COLOR.bold}`,
+              `  ${EMOJI.sysop} Welcome back, ${displayName(s.me)}. The crypt kept your seat warm.`,
+            ),
+          ]
+        : []),
     `  Node 1 · 14400 baud · ${n} caller${n === 1 ? "" : "s"} ${WORDS.online}`,
     `  ${EMOJI.lesson} Bulletins: ${s.lessons.length} new lesson${s.lessons.length === 1 ? "" : "s"}`,
     "",
@@ -961,7 +961,10 @@ function helpFor(s: State, v: View): string {
 function guestHelp(s: State, h: string): string {
   if (s.me !== GUEST) return h;
   return h
-    .replace(/ (?:· )?(?:N new task|R reply|A answer|P approve|N deny|X force done)/g, "")
+    .replace(
+      / (?:· )?(?:N new task|R reply|A answer|P approve|N deny|X force done)/g,
+      "",
+    )
     .replace(/^ · /, "");
 }
 

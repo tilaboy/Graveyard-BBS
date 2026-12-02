@@ -53,7 +53,8 @@ export async function startServer(opts: ServerOptions) {
     return secret ? svc.store.callerBySecret(secret) : undefined;
   };
   // Spec 04 R4.9: opt-in read-only visitors. Only a request with NO token qualifies; a wrong token stays 401.
-  const guestOn = svc.config.guestRead || process.env["GRAVEYARD_GUEST"] === "1";
+  const guestOn =
+    svc.config.guestRead || process.env["GRAVEYARD_GUEST"] === "1";
   const hasToken = (req: FastifyRequest): boolean =>
     Boolean(req.headers.authorization) ||
     z.object({ token: z.string() }).safeParse(req.query).success;
