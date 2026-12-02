@@ -111,7 +111,9 @@ async function main(argv: string[]) {
       ...t,
       resume: true,
       packet: "",
-      at: Date.now(),
+      // 0, not now: a respawn is sent by the very next step. The resend wait is for spawns
+      // already sent; with now, the cli runner's step cleared the entry before it was ever sent.
+      at: 0,
       sent: 0,
     };
     delete agents[t.handle];

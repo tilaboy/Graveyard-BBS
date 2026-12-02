@@ -596,7 +596,7 @@ describe("pending spawns survive a skipped or refused spawn_run", () => {
 });
 
 describe("runners", () => {
-  it("task 8 KiroCliRunner runs `kiro-cli chat --no-interactive --agent <role>` with the token in env", async () => {
+  it("task 8 KiroCliRunner runs `kiro-cli chat --no-interactive --trust-all-tools --agent <role>` with the token in env", async () => {
     const seen: { file: string; args: string[]; env: NodeJS.ProcessEnv }[] = [];
     const r = new KiroCliRunner((file, args, o) => {
       seen.push({ file, args, env: o.env });
@@ -615,6 +615,7 @@ describe("runners", () => {
       args: [
         "chat",
         "--no-interactive",
+        "--trust-all-tools",
         "--agent",
         "graveyard-builder",
         "do it",
@@ -654,6 +655,7 @@ describe("runners", () => {
     expect(seen[0]).toEqual([
       "chat",
       "--no-interactive",
+      "--trust-all-tools",
       "--agent",
       "graveyard-builder",
       "--model",

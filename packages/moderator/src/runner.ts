@@ -55,6 +55,9 @@ export class KiroCliRunner implements Runner {
       [
         "chat",
         "--no-interactive",
+        // No one can answer a tool prompt in a one-shot run: without this every write and shell
+        // call is refused. The agent stays inside its worktree; the server's doors keep the gates.
+        "--trust-all-tools",
         "--agent",
         agentName(r.role),
         ...(model ? ["--model", model] : []),
