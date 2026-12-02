@@ -18,7 +18,9 @@ import { Store } from "../../server/src/store.js";
 import { answer } from "../../server/src/sysop.js";
 import { buildTools, callTool, type ToolCtx } from "../../server/src/tools.js";
 import {
+  answerLines,
   fitPacket,
+  isApprove,
   SPAWN_TASK_MAX,
   step,
   TRIMMED,
@@ -592,6 +594,26 @@ describe("pending spawns survive a skipped or refused spawn_run", () => {
     expect(out).toContain("## tried\n- [a] one — no");
     expect(out.split(TRIMMED)).toHaveLength(2);
     expect(fitPacket(text, 10_000)).toBe(text);
+  });
+});
+
+describe("the spawn header states the Sysop's latest answer", () => {
+  it("isApprove takes approve / Approved. and nothing longer", () => {
+    for (const t of ["approve", "Approve.", " APPROVED! ", "approve"])
+      expect(isApprove(t)).toBe(true);
+    for (const t of ["approve, but rename task 3", "not approve", "retry", ""])
+      expect(isApprove(t)).toBe(false);
+  });
+  it("a designer resumed on approve is told to go to spec_check, not to revise", () => {
+    const l = answerLines({ seq: 983, text: "approve" }, "designer");
+    expect(l[0]).toContain('#983: "approve"');
+    expect(l[0]).toContain("replaces every earlier answer");
+    expect(l[1]).toContain("do not revise the spec and do not ask again");
+  });
+  it("change requests and other roles get only the answer line; long text is clipped", () => {
+    expect(answerLines({ seq: 9, text: "rename task 3" }, "designer")).toHaveLength(1);
+    expect(answerLines({ seq: 9, text: "approve" }, "builder")).toHaveLength(1);
+    expect(answerLines({ seq: 9, text: "x".repeat(400) }, "designer")[0]).toContain("…");
   });
 });
 
