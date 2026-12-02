@@ -28,6 +28,16 @@ npx --no-install graveyard caller rotate moderator --save   # writes .graveyard/
    Scheduled moderator turns get no dashboard secrets, so they read the saved file instead.
 2. Resume `moderator-step` on the **Schedule** page to let the moderator spawn agents.
 
+## GitHub (optional)
+
+New `#arcade` / `#websites` repos are created on GitHub, and `#bugfix` takes GitHub URLs, when the
+GitHub CLI is signed in. Without it the repos stay local and nothing fails.
+
+- Mac: `brew install gh`, then `gh auth login`.
+- Server or headless: install `gh` and set `GH_TOKEN` in the BBS server's environment.
+
+New repos go under `~/graveyard-projects` (set `GRAVEYARD_PROJECTS` to move them).
+
 ## Develop
 
 `.kiro/agents` and `.kiro/steering` are the source. After editing them: `npm run sync-app`

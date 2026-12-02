@@ -24,11 +24,16 @@ export function rootOf(
  */
 export function worktreeOf(
   dataDir: string,
-  repo: string,
-  tasks: Record<string, { parent?: string } | undefined>,
+  fallbackRepo: string,
+  tasks: Record<
+    string,
+    { parent?: string; repo?: { dir: string } | undefined } | undefined
+  >,
   thread: string,
 ): string | undefined {
   const root = rootOf(tasks, thread);
+  // The root task's own repo when it has one, else the checkout the moderator runs in.
+  const repo = tasks[root]?.repo?.dir ?? fallbackRepo;
   const d = join(dataDir, "wt", root);
   if (existsSync(d)) return d;
   const git = (...a: string[]) =>

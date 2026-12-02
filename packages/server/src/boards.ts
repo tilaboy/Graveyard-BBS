@@ -8,11 +8,18 @@ export interface Board extends BoardConfig {
   doorLocks: Record<string, string | undefined>;
   pathLocks: { glob: string; lock: string }[];
   testCommand?: string;
+  /**
+   * Which repo a task works in, from the steering line `repo: new|existing|none`:
+   * `new` the Sysop names a fresh repo, `existing` a path or GitHub URL, `none` the BBS checkout.
+   */
+  repoMode: RepoMode;
   /** Pipeline stages whose Output is a Kiro spec (design): their gate is `spec_check`, not a merge. */
   specStages: string[];
   /** Pipeline stages in order, each with the doors its "Gate to next stage" cell names. */
   stages: Stage[];
 }
+
+export type RepoMode = "new" | "existing" | "none";
 
 export interface Stage {
   name: string;
@@ -75,8 +82,11 @@ export function parseBoard(name: string, md: string): Board {
       (d) => gate >= 0 && new RegExp(`\\b${d}\\b`).test(r[gate] ?? ""),
     ),
   }));
+  const repoMode = (/^repo:\s*(new|existing|none)\s*$/im.exec(md)?.[1] ??
+    "none") as RepoMode;
   return {
     name,
+    repoMode,
     doors,
     doorLocks,
     pathLocks,

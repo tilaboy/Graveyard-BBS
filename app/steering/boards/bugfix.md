@@ -6,6 +6,10 @@ inclusion: manual
 
 Reproduce and fix a bug in an existing repo.
 
+repo: existing
+
+The Sysop gives the repo in the new-task form: an absolute local path to a git repo, or `https://github.com/<owner>/<repo>`. The task works on branch `gy/<task-id>` of it. For a local path `git_merge` merges into the branch checked out there. For a GitHub URL (cloned under the projects folder) `main` is never touched: `git_merge` pushes `gy/<task-id>` and opens a pull request, and its URL is in the EVIDENCE.
+
 ## Pipeline
 
 | Stage | Agent role | Output | Gate to next stage |

@@ -11,7 +11,7 @@ import {
 import { z } from "zod";
 import { boardOf } from "../boards.js";
 import { toolFail, type Service, type ToolError } from "../commands.js";
-import { ensureWorktree, headSha, rootOf } from "../worktree.js";
+import { ensureWorktree, headSha, repoOf, rootOf } from "../worktree.js";
 import { deploy } from "./deploy.js";
 import { gitMerge } from "./git-merge.js";
 import { imageGen } from "./image-gen.js";
@@ -100,7 +100,7 @@ export async function runDoor(
   }
 
   const wt = await ensureWorktree(
-    svc.config.repo,
+    repoOf(svc.p.tasks, threadId, svc.config.repo),
     svc.config.dataDir,
     rootOf(svc.p.tasks, threadId),
   );

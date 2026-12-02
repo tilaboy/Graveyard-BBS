@@ -6,6 +6,10 @@ inclusion: manual
 
 Build and ship a website or web app.
 
+repo: new
+
+Each task gets its own new git repo (the Sysop names it in the new-task form), created under the projects folder (`~/graveyard-projects`, or `GRAVEYARD_PROJECTS`). The task works on branch `gy/<task-id>` of that repo. If `gh` is signed in, the repo is also created on GitHub (private) and `git_merge` pushes `main` after merging.
+
 ## Pipeline
 
 | Stage | Agent role | Output | Gate to next stage |
@@ -38,4 +42,8 @@ task, and the Sysop answered the thread's latest `???` with `approve`. It is the
 
 ## Test command
 
-`npm test --silent`
+`npm install --silent --no-audit --no-fund && npm test --silent`
+
+The task repo is new and empty, so the site's root `package.json` has a `test` script and lists
+every test tool it uses in `devDependencies`. Commit `package-lock.json`, never `node_modules/`
+(add a `.gitignore`).

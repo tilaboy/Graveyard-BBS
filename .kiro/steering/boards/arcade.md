@@ -6,6 +6,10 @@ inclusion: manual
 
 Build a small browser game that runs as a BBS **door game**.
 
+repo: new
+
+Each task gets its own new git repo (the Sysop names it in the new-task form), created under the projects folder (`~/graveyard-projects`, or `GRAVEYARD_PROJECTS`). The task works on branch `gy/<task-id>` of that repo, so the game folder `games/<slug>/` lives there. If `gh` is signed in, the repo is also created on GitHub (private) and `git_merge` pushes `main` after merging.
+
 ## Pipeline
 
 Tasks carry a mode: `spec` (default) or `vibe`.
@@ -34,4 +38,8 @@ It is the design stage's gate (no merge for a spec).
 
 ## Test command
 
-`npm test --silent -w games/<slug>` (a smoke test: page loads, game loop starts, score changes).
+`npm --prefix games/<slug> install --silent --no-audit --no-fund && npm --prefix games/<slug> test --silent` (a smoke test: page loads, game loop starts, score changes).
+
+The task repo is new and empty, so `games/<slug>/` stands alone: its `package.json` has a `test`
+script and lists every test tool it uses (for example `vitest`) in `devDependencies`. Do not rely
+on packages from any other repo. Commit `package-lock.json`, never `node_modules/` (add a `.gitignore`).

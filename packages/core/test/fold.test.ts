@@ -53,3 +53,36 @@ describe("fold", () => {
     );
   });
 });
+
+describe("TASK repo", () => {
+  it("is optional: an old TASK folds without it, a new one keeps it", () => {
+    const base = { at: 1, caller: "sysop", type: "TASK" as const };
+    const p = fold(
+      EventSchema.array().parse([
+        {
+          ...base,
+          id: "a",
+          seq: 1,
+          thread_id: "arcade-old",
+          body: { text: "x" },
+        },
+        {
+          ...base,
+          id: "b",
+          seq: 2,
+          thread_id: "arcade-new",
+          body: {
+            text: "y",
+            repo: { kind: "new", dir: "/p/new", name: "new" },
+          },
+        },
+      ]),
+    );
+    expect(p.tasks["arcade-old"]!.repo).toBeUndefined();
+    expect(p.tasks["arcade-new"]!.repo).toEqual({
+      kind: "new",
+      dir: "/p/new",
+      name: "new",
+    });
+  });
+});

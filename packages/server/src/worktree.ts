@@ -60,6 +60,18 @@ export function rootOf(
   return t;
 }
 
+/** The repo a thread's root task works in: its own (`repo.dir`), else the BBS checkout (`fallback`). */
+export function repoOf(
+  tasks: Record<
+    string,
+    { parent?: string; repo?: { dir: string } | undefined } | undefined
+  >,
+  threadId: string,
+  fallback: string,
+): string {
+  return tasks[rootOf(tasks, threadId)]?.repo?.dir ?? fallback;
+}
+
 /** R4.1: `git worktree add <dataDir>/wt/<task-id> -b gy/<task-id>`, created on first use. */
 export async function ensureWorktree(
   repo: string,

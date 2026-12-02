@@ -24,6 +24,8 @@ import {
   boardNames,
   newView,
   openAsks,
+  repoModeOf,
+  type NewTaskForm,
   threadsOf,
   type View,
 } from "./state.js";
@@ -432,6 +434,8 @@ export class Session {
         const p = v.paths?.list[v.sel];
         if (k === "enter" && p && v.paths)
           void this.openFile(v.paths.thread, p);
+        if ((k === "d" || k === "D") && p && v.paths)
+          this.download(v.paths.thread, p);
         return;
       }
       case "file": {
@@ -439,6 +443,14 @@ export class Session {
         const e = c?.kind === "dir" ? c.entries[v.sel] : undefined;
         if (k === "enter" && e && c && v.file)
           void this.openFile(v.file.thread, c.path ? `${c.path}/${e}` : e);
+        if ((k === "d" || k === "D") && c && v.file) {
+          const f = c.kind === "file" ? c.path : e && !e.endsWith("/") ? e : "";
+          if (f)
+            this.download(
+              v.file.thread,
+              c.kind === "dir" && c.path ? `${c.path}/${f}` : f,
+            );
+        }
         return;
       }
       default:
@@ -512,6 +524,17 @@ export class Session {
       else open[r.key] = open[r.key] === false;
     } else return false;
     return true;
+  }
+
+  /** [D] on a file: the browser saves it (Content-Disposition: attachment). */
+  private download(thread: string, path: string): void {
+    const url = this.o.source.downloadUrl?.(thread, path);
+    if (!url) {
+      this.view.flash = "Downloads need a live BBS.";
+      return;
+    }
+    this.o.effect?.({ kind: "open", url });
+    this.view.flash = `Downloading ${path}…`;
   }
 
   private openUrl(path: string): void {
@@ -697,9 +720,22 @@ export class Session {
       board,
       fresh: true,
       title: "",
+      repo: "",
       body: "",
       scroll: 0,
     };
+  }
+
+  /** Which repo the form's board takes: a new one, an existing one, or none (auto: the guessed board). */
+  private repoMode(f: NewTaskForm): "new" | "existing" | "none" {
+    const b = f.board === AUTO_BOARD ? formGuess(f)?.board : f.board;
+    return b ? repoModeOf(b) : "none";
+  }
+
+  /** A new repo's name follows the title (as a slug) until the Sysop edits it. */
+  private followTitle(f: NewTaskForm): void {
+    if (!f.repoEdited)
+      f.repo = this.repoMode(f) === "new" ? slugOf(f.title) : "";
   }
 
   /**
@@ -716,7 +752,10 @@ export class Session {
       else delete f.confirm;
       return;
     }
-    const order = ["board", "title", "body", "submit"] as const;
+    const order: NewTaskForm["field"][] =
+      this.repoMode(f) === "none"
+        ? ["board", "title", "body", "submit"]
+        : ["board", "title", "repo", "body", "submit"];
     const step = (d: number) =>
       (f.field =
         order[(order.indexOf(f.field) + d + order.length) % order.length]!);
@@ -747,12 +786,20 @@ export class Session {
           if (hit) f.board = hit;
         }
         f.fresh = true;
+        this.followTitle(f);
         return;
       }
       case "title":
         if (k === "enter") step(1);
         else if (k === "backspace") f.title = drop(f.title);
         else if (ch) f.title += ch;
+        this.followTitle(f);
+        return;
+      case "repo":
+        if (k === "enter") step(1);
+        else if (k === "backspace") f.repo = drop(f.repo);
+        else if (ch) f.repo += ch;
+        f.repoEdited = true;
         return;
       case "body":
         if (k === "up") f.scroll += 1;
@@ -808,6 +855,26 @@ export class Session {
       return;
     }
     const board = guess?.board ?? picked;
+    const mode = repoModeOf(board);
+    const repo = f.repo.trim();
+    if (mode === "new" && !/^[A-Za-z0-9._-]{1,100}$/.test(repo)) {
+      f.error = {
+        field: "repo",
+        text: "A repo name: letters, digits, . _ - (up to 100).",
+      };
+      f.field = "repo";
+      return;
+    }
+    if (mode === "existing" && !repo) {
+      f.error = {
+        field: "repo",
+        text: "The repo to fix: an absolute path or a GitHub URL.",
+      };
+      f.field = "repo";
+      return;
+    }
+    // Keep the form open until the server accepts: it may refuse the repo (exists, not a git repo...).
+    const keep = f;
     delete v.form;
     const s = this.o.source.state();
     const base = `${board}-${slugOf(title)}`;
@@ -820,9 +887,41 @@ export class Session {
     const why = guess
       ? ` Board #${board} (auto: ${guess.why.slice(0, 3).join(", ")}).`
       : "";
-    void this.run({ type: "createTask", thread, text }, "new task", () => {
-      this.view.flash = `Created ${thread} (pending).${why}`;
-    });
+    const action: Action = {
+      type: "createTask",
+      thread,
+      text,
+      ...(mode !== "none" ? { repo } : {}),
+    };
+    if (mode === "none") {
+      void this.run(action, "new task", () => {
+        this.view.flash = `Created ${thread} (pending).${why}`;
+      });
+      return;
+    }
+    void this.createWithRepo(action, keep, thread, why);
+  }
+
+  /** A task with a repo: the server may refuse the repo. Then the form comes back with the error on that field. */
+  private async createWithRepo(
+    a: Action,
+    f: NewTaskForm,
+    thread: string,
+    why: string,
+  ): Promise<void> {
+    const r = await this.o.source.act(a);
+    this.sync();
+    if (r.ok) this.view.flash = `Created ${thread} (pending).${why}`;
+    else if (r.error.code === "BAD_REPO") {
+      f.error = { field: "repo", text: `${r.error.message}. ${r.error.hint}` };
+      f.field = "repo";
+      this.view.form = f;
+    } else {
+      this.view.denied = { error: r.error, transition: "new task" };
+      this.view.fx["denied"] = this.view.now;
+      this.sound("organ");
+    }
+    this.paint();
   }
 
   /** Send a Sysop action. A refusal opens the ACCESS DENIED box and plays the organ chord. */

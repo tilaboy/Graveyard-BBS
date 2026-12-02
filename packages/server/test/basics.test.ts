@@ -159,7 +159,7 @@ describe("BBS basics on a real server", () => {
     expect(plain(out.at(-1) ?? "")).toContain(
       "New task · whisper it to the crypt",
     );
-    session.key("w\rOpen the vault\rBring a torch\x13"); // W picks #websites
+    session.key("w\rOpen the vault\r\rBring a torch\x13"); // W picks #websites
     await until(() => svc.p.tasks["websites-open-the-vault"] !== undefined);
     expect(svc.p.tasks["websites-open-the-vault"]?.status).toBe("pending");
     await until(

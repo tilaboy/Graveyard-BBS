@@ -25,7 +25,7 @@ export const SERVER: Actor = { handle: "server", role: "server" };
 
 /** Domain errors plus the few server-only ones. */
 export type ToolError = Omit<DomainError, "code"> & {
-  code: ErrorCode | "BAD_ARGS" | "UNAUTHENTICATED" | "DOOR_FAILED";
+  code: ErrorCode | "BAD_ARGS" | "BAD_REPO" | "UNAUTHENTICATED" | "DOOR_FAILED";
 };
 export const toolFail = (
   code: ToolError["code"],

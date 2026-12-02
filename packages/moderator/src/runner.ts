@@ -44,12 +44,22 @@ export class KiroCliRunner implements Runner {
       return c;
     },
     private readonly bin = "kiro-cli",
+    /** Role -> model id from graveyard.config.json; a missing role keeps the agent's own model. */
+    private readonly models: Record<string, string> = {},
   ) {}
 
   async spawn(r: SpawnReq): Promise<string> {
+    const model = this.models[r.role];
     const child = this.launch(
       this.bin,
-      ["chat", "--no-interactive", "--agent", agentName(r.role), r.task],
+      [
+        "chat",
+        "--no-interactive",
+        "--agent",
+        agentName(r.role),
+        ...(model ? ["--model", model] : []),
+        r.task,
+      ],
       {
         env: { ...process.env, ...r.env },
         ...(r.cwd ? { cwd: r.cwd } : {}),
@@ -84,7 +94,11 @@ export interface CrewCall {
  */
 export class KiroCrewRunner implements Runner {
   readonly calls: CrewCall[] = [];
-  constructor(private readonly agents: Record<string, string> = {}) {}
+  constructor(
+    private readonly agents: Record<string, string> = {},
+    /** Role -> model id from graveyard.config.json; a missing role keeps the agent's own model. */
+    private readonly models: Record<string, string> = {},
+  ) {}
 
   recordAgent(handle: string, id: string): void {
     this.agents[handle] = id;
@@ -97,6 +111,7 @@ export class KiroCrewRunner implements Runner {
       args: {
         task: r.task,
         agent: agentName(r.role),
+        ...(this.models[r.role] ? { model: this.models[r.role] } : {}),
         include_lessons: true,
         ...(r.cwd ? { cwd: r.cwd } : {}),
       },

@@ -31,6 +31,9 @@ export function makeEnv(overrides: Partial<Config> = {}): Env {
     dataDir: join(dir, "data"),
     boardsDir: join(REPO_ROOT, ".kiro/steering/boards"),
     testCommand: "npm test --silent",
+    // Never touch the real home folder or GitHub from a test.
+    projectsDir: join(dir, "projects"),
+    github: "off",
     port: 0,
     ...overrides,
   });

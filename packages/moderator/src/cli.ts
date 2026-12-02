@@ -1,8 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { EventSchema, fold } from "@graveyard/core";
 import { z } from "zod";
+import { loadModeratorConfig } from "./config.js";
 import { step, type Bbs, type SpawnAction } from "./execute.js";
 import { loadPipelines } from "./pipeline.js";
 import { recover, seedHub, storedCursor, type State } from "./planner.js";
@@ -19,10 +21,13 @@ import {
 import { tasksMdOf, worktreeOf } from "./worktree.js";
 
 const USAGE = `graveyard-moderator step [--runner crew|cli] [--boards DIR] [--data-dir DIR] [--project NAME]
+graveyard-moderator loop --runner cli [step options]           one step every moderatorEverySeconds (default 30)
 graveyard-moderator agent <thread> <agent-id> [--handle H]   confirm a spawn: remember its Kiro Crew agent id
 graveyard-moderator respawn <thread> [--role ROLE]           queue a spawn (default role: the one the thread waits on)
 
 Env: GRAVEYARD_URL (default http://127.0.0.1:2626), GRAVEYARD_TOKEN (the moderator's token).
+Optional graveyard.config.json (git-ignored): "models": {"<role>": "<model id>"} (default: the agent's
+own model, "auto"), "moderatorEverySeconds": N (default 30).
 "step" prints JSON: crew_calls (Kiro Crew tool calls YOU must make), errors, actions.
 A spawn_run stays pending, and is sent again each step with a fresh token, until "agent" confirms it.`;
 
@@ -117,6 +122,23 @@ async function main(argv: string[]) {
     );
     return;
   }
+  if (cmd === "loop") {
+    // Server use (no Kiro Crew): one `step --runner cli` per tick, each in its own process so a
+    // crash in one step does not stop the loop. Pace: moderatorEverySeconds (default 30).
+    if (values.runner !== "cli")
+      throw new Error(
+        "loop needs --runner cli: crew calls must be made by a Kiro Crew session",
+      );
+    const every = loadModeratorConfig(process.cwd()).moderatorEverySeconds;
+    const rest = argv.filter((a) => a !== "loop");
+    console.error(`moderator loop: one step every ${every} s`);
+    for (;;) {
+      spawnSync(process.execPath, [process.argv[1] ?? "", "step", ...rest], {
+        stdio: "inherit",
+      });
+      await new Promise((r) => setTimeout(r, every * 1000));
+    }
+  }
   if (cmd !== "step") {
     console.log(USAGE);
     process.exitCode = cmd ? 1 : 0;
@@ -134,8 +156,12 @@ async function main(argv: string[]) {
   if (hub.ok)
     state = seedHub(state, hub.value as Parameters<typeof seedHub>[1]);
 
-  const crew = new KiroCrewRunner(agents);
-  const runner = values.runner === "cli" ? new KiroCliRunner() : crew;
+  const { models } = loadModeratorConfig(process.cwd());
+  const crew = new KiroCrewRunner(agents, models);
+  const runner =
+    values.runner === "cli"
+      ? new KiroCliRunner(undefined, undefined, models)
+      : crew;
   const io = {
     bbs,
     runner,

@@ -260,13 +260,14 @@ describe("Sysop [N] new task", () => {
     const { s, acts, screen } = start();
     s.key("n");
     expect(screen()).toContain("Board  [auto");
-    s.key("w\rFix the moat!\rDeep water\x13");
+    s.key("w\rFix the moat!\r\rDeep water\x13");
     await settle();
     expect(acts).toEqual([
       {
         type: "createTask",
         thread: "websites-fix-the-moat",
         text: "Fix the moat! — Deep water",
+        repo: "fix-the-moat",
       },
     ]);
     expect(screen()).toContain("Created websites-fix-the-moat (pending).");
