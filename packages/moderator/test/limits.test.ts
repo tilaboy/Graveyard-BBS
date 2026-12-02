@@ -170,6 +170,27 @@ describe("dead agent respawn", () => {
       expect(of(r3.actions, "escalate")).toHaveLength(1);
     });
 
+  it("an agent that ACKed, posted a NOTE and left a pending thread is not respawned: one ??? instead", () => {
+    const { log, o, state } = start();
+    const h = state.live[T]!.handle;
+    log.ack(T, h).post("NOTE", T, h, "No merge EVIDENCE has risen yet.");
+    const r = plan(state, log.events, gone(o));
+    expect(spawns(r.actions)).toEqual([]);
+    const esc = of(r.actions, "escalate");
+    expect(esc).toHaveLength(1);
+    expect(esc[0]?.text).toContain("No merge EVIDENCE has risen yet.");
+    // Asked once only.
+    expect(of(plan(r.state, log.events, gone(o)).actions, "escalate")).toEqual(
+      [],
+    );
+  });
+
+  it("an agent that ACKed and died silently is still respawned", () => {
+    const { log, o, state } = start();
+    log.ack(T, state.live[T]!.handle);
+    expect(spawns(plan(state, log.events, gone(o)).actions)).toHaveLength(1);
+  });
+
   it("an alive agent, a done thread and a blocked thread cause nothing", () => {
     const { log, o, state } = start("running");
     const acts = (x: typeof o) =>

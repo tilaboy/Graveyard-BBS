@@ -60,6 +60,9 @@ export class Log {
       type === "ANSWER" ? { text, ask_id: "a" } : { text },
     );
   }
+  ack(thread: string, caller: string, packet_id = "qwk-1") {
+    return this.add("ACK", thread, caller, { packet_id });
+  }
   tried(thread: string, text: string, reason: string, caller = "reviewer-1") {
     return this.add("TRIED", thread, caller, { text, reason });
   }

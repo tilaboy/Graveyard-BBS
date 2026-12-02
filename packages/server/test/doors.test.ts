@@ -665,4 +665,27 @@ describe("publish door (task 15)", () => {
     });
     expect(!bad.ok && bad.error.code).toBe("BAD_ARGS");
   });
+
+  it("publishes games/<slug>/public/ when the game folder also holds a server", async () => {
+    const env = makeEnv();
+    const svc = env.open();
+    running(svc, "arcade-q", release);
+    const wt = (await ensureWorktree(
+      env.config.repo,
+      env.config.dataDir,
+      "arcade-q",
+    )) as string;
+    const pub = join(wt, "games", "ghost", "public");
+    mkdirSync(pub, { recursive: true });
+    writeFileSync(join(wt, "games", "ghost", "server.js"), "// server");
+    writeFileSync(join(pub, "index.html"), "<canvas>");
+    const r = await runDoor(svc, doors, release, "arcade-q", "publish", {
+      kind: "game",
+      slug: "ghost",
+    });
+    expect(r.ok && r.value.exit_code).toBe(0);
+    const out = join(env.config.dataDir, "published", "games", "ghost");
+    expect(existsSync(join(out, "index.html"))).toBe(true);
+    expect(existsSync(join(out, "server.js"))).toBe(false);
+  });
 });
