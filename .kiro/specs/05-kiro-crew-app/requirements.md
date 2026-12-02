@@ -51,9 +51,12 @@ App Kit: [manifest-reference](https://github.com/kirodotdev/KiroCrew/blob/main/d
 
 ## R6 Moderator loop
 
-- R6.1 `crons` SHALL hold one job `moderator-step`, `every: 30`, `agent: graveyard-moderator`.
-- R6.2 The job SHALL ship `enabled: false` (paused): it costs a model turn per wake, so the owner
-  resumes it from the Schedule page.
+- R6.1 `crons` SHALL hold one job `moderator-step`, `every: 10`, `script: bin/moderator_cron.py:run`
+  (a script cron: no model turn). Each tick runs `moderator step`; a tick with no Kiro Crew calls
+  ends in `Skip()`. Only a tick with calls makes them (`spawn_run`, `spawn_steer`, `learn_add`)
+  and confirms each spawn with `moderator agent`.
+- R6.2 The job SHALL ship `enabled: false` (paused): the agents it starts spend credits, so the
+  owner resumes it from the Schedule page.
 
 ## R7 BBS checkout
 

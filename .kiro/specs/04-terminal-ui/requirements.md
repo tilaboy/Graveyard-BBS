@@ -32,6 +32,11 @@ The Costume: an ANSI BBS that looks like 1993 and updates live.
 - R4.4 `[D]oors` SHALL list published `#arcade` games and launch them in the browser.
 - R4.5 `#slides` threads SHALL open the published deck in a viewer.
 - R4.6 The login screen SHALL show `Bulletins: N new lessons`.
+- R4.7 The live login screen SHALL greet the caller by the handle `bbs_whoami` returns: the title
+  shows the name (`GRAVEYARD BBS · Judge`) and a line says `Welcome back, Judge.`. Without a
+  name (replay) it shows `login`.
+- R4.8 The login summary SHALL stay for 10 s or until any key, with the countdown line below the
+  summary table.
 
 ## R5 Halloween theme (see `.kiro/steering/theme.md`)
 
