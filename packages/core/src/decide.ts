@@ -1,5 +1,12 @@
 import { Emitter, type Actor, type Ctx } from "./emit.js";
-import type { Budget, BodyOf, Event, PostKind, Status } from "./events.js";
+import type {
+  Budget,
+  BodyOf,
+  Event,
+  PostKind,
+  Status,
+  TaskRepo,
+} from "./events.js";
 import type { Projections } from "./fold.js";
 import { claim, heartbeat, release, releaseAll, tick } from "./locks.js";
 import { moveStatus } from "./status.js";
@@ -26,6 +33,7 @@ export type Command =
       assigned?: string;
       parent?: string;
       budget?: Budget;
+      repo?: TaskRepo;
     }
   | PostCommand
   | {
@@ -109,6 +117,7 @@ function run(em: Emitter, cmd: Command): Result<unknown> {
       assigned: cmd.assigned,
       parent: cmd.parent,
       budget: cmd.budget,
+      ...(cmd.repo ? { repo: cmd.repo } : {}),
     };
     em.push({
       type: "TASK",

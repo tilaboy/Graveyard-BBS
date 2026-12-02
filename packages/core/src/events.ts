@@ -46,6 +46,18 @@ const base = z.object({
 const ev = <T extends string, B extends z.ZodType>(type: T, body: B) =>
   base.extend({ type: z.literal(type), body });
 
+/**
+ * Where a root task works (optional: tasks without it work in the BBS checkout). `dir` is the
+ * resolved local checkout; the rest says how it came to be.
+ */
+export const taskRepo = z.object({
+  kind: z.enum(["new", "path", "github"]),
+  dir: z.string(),
+  name: z.string().optional(),
+  url: z.string().optional(),
+});
+export type TaskRepo = z.infer<typeof taskRepo>;
+
 /** R3.4: every event carries id, seq, at, thread_id, caller, type, body. */
 export const EventSchema = z.discriminatedUnion("type", [
   ev(
@@ -55,6 +67,7 @@ export const EventSchema = z.discriminatedUnion("type", [
       assigned: z.string().optional(),
       parent: z.string().optional(),
       budget: budget.optional(),
+      repo: taskRepo.optional(),
     }),
   ),
   ev("NOTE", z.object({ text, next: text.optional() })),

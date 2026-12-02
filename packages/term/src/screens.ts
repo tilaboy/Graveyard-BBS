@@ -18,6 +18,7 @@ import {
 import { AUTO_BOARD, formGuess } from "./route.js";
 import {
   boardNames,
+  repoModeOf,
   childrenOf,
   isOpen,
   online,
@@ -919,8 +920,8 @@ const HELP: Record<string, string> = {
   bulletins: "↑↓ select · Enter open source thread · N new task · Esc back",
   log: "N new task · Esc back",
   deck: "Enter open viewer · N new task · Esc back",
-  paths: "↑↓ select · Enter open · Esc back",
-  file: "↑↓ PgUp PgDn scroll · Esc back",
+  paths: "↑↓ select · Enter open · D download · Esc back",
+  file: "↑↓ PgUp PgDn scroll · D download · Esc back",
   bye: "",
 };
 
@@ -944,7 +945,7 @@ function helpBase(s: State, v: View): string {
       ? "↑↓ scroll · O open file · R reply · N new task · X force done · Esc back"
       : "↑↓ select · N new task · Enter open thread · Esc back";
   if (v.screen === "file" && v.file?.content.kind === "dir")
-    return "↑↓ select · Enter open · Esc back";
+    return "↑↓ select · Enter open · D download · Esc back";
   return HELP[v.screen] ?? "";
 }
 
@@ -1035,7 +1036,7 @@ function formBox(s: State, f: NewTaskForm, v: View, room: number): string[] {
     const br = (b: string) => sgr(on(fl) ? COLOR.sysop : COLOR.dim, b);
     return `${br("[")}${pad(body + cur, n)}${br("]")}`;
   };
-  const err = (fl: "board" | "title") =>
+  const err = (fl: "board" | "title" | "repo") =>
     f.error?.field === fl
       ? [sgr(COLOR.error, `       ${EMOJI.refusal} ${f.error.text}`)]
       : [];
@@ -1060,7 +1061,34 @@ function formBox(s: State, f: NewTaskForm, v: View, room: number): string[] {
         : `${AUTO_BOARD} → ${
             (f.title + f.body).trim() ? "no board fits yet" : "type a title"
           }`;
-  const fixed = 9 + pick.length + err("board").length + err("title").length;
+  // Boards that take a repo show a Repo row after Title (a new name, or a path / GitHub URL).
+  const mode =
+    f.board === AUTO_BOARD
+      ? repoModeOf(guess?.board ?? "")
+      : repoModeOf(f.board);
+  const repoRows =
+    mode === "none"
+      ? []
+      : [
+          `${label("repo", "Repo")}${input("repo", f.repo)}`,
+          ...(mode === "existing" && !f.repo
+            ? [sgr(COLOR.dim, "       path or GitHub URL")]
+            : mode === "new"
+              ? [
+                  sgr(
+                    COLOR.dim,
+                    "       new repo name (letters, digits, . _ -)",
+                  ),
+                ]
+              : []),
+          ...err("repo"),
+        ];
+  const fixed =
+    9 +
+    pick.length +
+    err("board").length +
+    err("title").length +
+    repoRows.length;
   const rows = Math.max(3, Math.min(FORM_BODY_ROWS, room - fixed));
   const wrapped = wrap(f.body + (on("body") ? "█" : ""), cw - 2);
   const scroll = Math.min(f.scroll, Math.max(0, wrapped.length - rows));
@@ -1089,6 +1117,7 @@ function formBox(s: State, f: NewTaskForm, v: View, room: number): string[] {
     ...err("board"),
     `${label("title", "Title")}${input("title", f.title)}`,
     ...err("title"),
+    ...repoRows,
     bodyHead,
     ...shown.map((l) => gutter + l),
     ...Array<string>(rows - shown.length).fill(gutter),

@@ -6,6 +6,10 @@ inclusion: manual
 
 Build a small browser game that runs as a BBS **door game**.
 
+repo: new
+
+Each task gets its own new git repo (the Sysop names it in the new-task form), created under the projects folder (`~/graveyard-projects`, or `GRAVEYARD_PROJECTS`). The task works on branch `gy/<task-id>` of that repo, so the game folder `games/<slug>/` lives there. If `gh` is signed in, the repo is also created on GitHub (private) and `git_merge` pushes `main` after merging.
+
 ## Pipeline
 
 Tasks carry a mode: `spec` (default) or `vibe`.

@@ -48,3 +48,36 @@ describe("stages share their top task's worktree", () => {
     expect(branch).toBe("gy/arcade-test");
   });
 });
+
+describe("a task with its own repo", () => {
+  it("creates the worktree from the root task's repo, not the cwd checkout", () => {
+    const cwdRepo = repo();
+    const taskRepo = repo();
+    const data = join(cwdRepo, ".graveyard");
+    const own = {
+      ...tasks,
+      "arcade-test": { repo: { dir: taskRepo } },
+    };
+    const wt = worktreeOf(data, cwdRepo, own, "arcade-test-build");
+    expect(wt).toBe(join(data, "wt", "arcade-test"));
+    const branches = (cwd: string) =>
+      execFileSync("git", ["branch", "--list", "gy/*"], {
+        cwd,
+        encoding: "utf8",
+      });
+    expect(branches(taskRepo)).toContain("gy/arcade-test");
+    expect(branches(cwdRepo)).toBe("");
+  });
+
+  it("a task with no repo field still uses the cwd checkout", () => {
+    const cwdRepo = repo();
+    const data = join(cwdRepo, ".graveyard");
+    worktreeOf(data, cwdRepo, tasks, "arcade-test");
+    expect(
+      execFileSync("git", ["branch", "--list", "gy/*"], {
+        cwd: cwdRepo,
+        encoding: "utf8",
+      }),
+    ).toContain("gy/arcade-test");
+  });
+});

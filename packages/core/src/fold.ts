@@ -1,4 +1,4 @@
-import type { Budget, Event, Status } from "./events.js";
+import type { Budget, Event, Status, TaskRepo } from "./events.js";
 import { postText } from "./events.js";
 
 export const DEFAULT_BUDGET: Budget = { turns_left: 50, seconds_left: 3600 };
@@ -21,6 +21,8 @@ export interface Task {
   thread_id: string;
   text: string;
   parent?: string;
+  /** Root tasks only: the repo the task works in. Absent on older tasks (the BBS checkout). */
+  repo?: TaskRepo;
   owner?: string;
   status: Status;
   /** Why the task is blocked: `lock:<name>`, `ask:<postId>` or `budget`. */
@@ -101,6 +103,7 @@ function apply(p: Projections, e: Event): void {
       thread_id: e.thread_id,
       text: e.body.text,
       parent: e.body.parent,
+      ...(e.body.repo ? { repo: e.body.repo } : {}),
       owner: e.body.assigned,
       status: "pending",
       budget: e.body.budget ?? { ...DEFAULT_BUDGET },

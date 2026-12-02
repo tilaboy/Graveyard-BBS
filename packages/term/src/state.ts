@@ -105,16 +105,20 @@ export interface View {
 }
 
 export interface NewTaskForm {
-  field: "board" | "title" | "body" | "submit";
+  field: "board" | "title" | "repo" | "body" | "submit";
   board: string;
   /** The suggested board is "selected": the first letter typed replaces it, Backspace clears it. */
   fresh: boolean;
   title: string;
+  /** Repo name (boards with mode new) or path / GitHub URL (mode existing). Unused on other boards. */
+  repo: string;
+  /** The Sysop edited the repo name: stop following the title. */
+  repoEdited?: boolean;
   /** Keeps its newlines. Typing always goes at the end. */
   body: string;
   /** Body lines scrolled up from the bottom. */
   scroll: number;
-  error?: { field: "board" | "title"; text: string };
+  error?: { field: "board" | "title" | "repo"; text: string };
   /** Esc after typing: "Discard this task?" is showing. */
   confirm?: boolean;
 }
@@ -188,6 +192,23 @@ export const threadsOf = (s: State, board?: string): Task[] =>
       KNOWN.has(boardOf(t.thread_id)) &&
       (!board || boardOf(t.thread_id) === board),
   );
+
+/**
+ * Where each board's tasks work (the `repo:` line of its steering file; a test keeps them equal):
+ * `new` the Sysop names a new repo, `existing` gives a path or GitHub URL, `none` the BBS checkout.
+ */
+export const BOARD_REPO: Record<
+  (typeof BOARDS)[number],
+  "new" | "existing" | "none"
+> = {
+  arcade: "new",
+  websites: "new",
+  slides: "none",
+  media: "none",
+  bugfix: "existing",
+};
+export const repoModeOf = (board: string): "new" | "existing" | "none" =>
+  (BOARD_REPO as Record<string, "new" | "existing" | "none">)[board] ?? "none";
 
 export const boardNames = (): string[] => [...BOARDS];
 

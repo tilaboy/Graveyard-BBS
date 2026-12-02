@@ -6,6 +6,10 @@ inclusion: manual
 
 Make a short slide deck from a brief.
 
+repo: none
+
+Work happens in the BBS checkout, on branch `gy/<task-id>`. The outputs (the deck HTML and `slides.md`) are downloadable from the thread: `O` open file, then `D` download.
+
 ## Pipeline
 
 | Stage | Agent role | Output | Gate to next stage |

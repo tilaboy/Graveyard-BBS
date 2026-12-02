@@ -6,6 +6,10 @@ inclusion: manual
 
 Build and ship a website or web app.
 
+repo: new
+
+Each task gets its own new git repo (the Sysop names it in the new-task form), created under the projects folder (`~/graveyard-projects`, or `GRAVEYARD_PROJECTS`). The task works on branch `gy/<task-id>` of that repo. If `gh` is signed in, the repo is also created on GitHub (private) and `git_merge` pushes `main` after merging.
+
 ## Pipeline
 
 | Stage | Agent role | Output | Gate to next stage |

@@ -4,7 +4,7 @@
  * realpath'd and kept inside the worktree; VCS and data folders and secret-looking names are refused.
  */
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { basename, isAbsolute, join, relative, sep } from "node:path";
 import { VOICE } from "@graveyard/core";
 
 export const MAX_FILE_BYTES = 256 * 1024;
@@ -21,12 +21,13 @@ export type FileView =
       error: { code: FileCode; message: string; hint: string; voice: string };
     };
 
+type Refusal = Extract<FileView, { ok: false }>;
 const refuse = (
   status: number,
   code: FileCode,
   message: string,
   hint: string,
-): FileView => ({
+): Refusal => ({
   ok: false,
   status,
   error: {
@@ -44,8 +45,11 @@ const deniedName = (n: string): boolean => HIDDEN_DIRS.has(n) || SECRET.test(n);
 const deniedPath = (rel: string): string | undefined =>
   rel.split(/[\\/]/).find((seg) => seg && deniedName(seg));
 
-/** `rel` inside `root` (a worktree). Never throws. */
-export function readTreeFile(root: string, rel: string): FileView {
+/** `rel` resolved inside `root`, or the refusal. Every read and download goes through here. */
+function locate(
+  root: string,
+  rel: string,
+): { real: string; inside: string } | Refusal {
   if (rel.length > 1024 || rel.includes("\0"))
     return refuse(400, "BAD_ARGS", "bad path", "Send a relative path.");
   if (isAbsolute(rel) || /^[\\/]/.test(rel))
@@ -112,6 +116,14 @@ export function readTreeFile(root: string, rel: string): FileView {
       `${badReal} is not shown`,
       "VCS, data and secret files stay hidden.",
     );
+  return { real, inside };
+}
+
+/** `rel` inside `root` (a worktree). Never throws. */
+export function readTreeFile(root: string, rel: string): FileView {
+  const at = locate(root, rel);
+  if ("ok" in at) return at;
+  const { real, inside } = at;
   const shown = inside.split(sep).join("/");
   try {
     const st = statSync(real);
@@ -169,5 +181,42 @@ function isDir(p: string): boolean {
     return statSync(p).isDirectory();
   } catch {
     return false;
+  }
+}
+
+/** Most a download sends: media outputs are bigger than the 256 KiB text view allows. */
+export const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
+
+/** A regular file of the worktree as bytes, for a download. Same path rules as `readTreeFile`. */
+export function readTreeDownload(
+  root: string,
+  rel: string,
+): { ok: true; name: string; body: Buffer } | Refusal {
+  const at = locate(root, rel);
+  if ("ok" in at) return at;
+  try {
+    const st = statSync(at.real);
+    if (!st.isFile())
+      return refuse(
+        403,
+        "FILE_REFUSED",
+        `${rel} is not a regular file`,
+        "Download one file at a time.",
+      );
+    if (st.size > MAX_DOWNLOAD_BYTES)
+      return refuse(
+        413,
+        "TOO_LARGE",
+        `${rel} is ${st.size} bytes (limit ${MAX_DOWNLOAD_BYTES})`,
+        "Copy it from the worktree.",
+      );
+    return { ok: true, name: basename(at.real), body: readFileSync(at.real) };
+  } catch {
+    return refuse(
+      404,
+      "NOT_FOUND",
+      `no file ${rel}`,
+      "The agent may not have written it yet.",
+    );
   }
 }

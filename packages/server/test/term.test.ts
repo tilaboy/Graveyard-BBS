@@ -142,7 +142,7 @@ describe("spec 04: the terminal on a real server", () => {
     });
     src.start();
     session.key("xn"); // leave login, new task
-    session.key("w\rOpen the crypt\rBring candles\x13");
+    session.key("w\rOpen the crypt\r\rBring candles\x13");
     await until(() => svc.p.tasks["websites-open-the-crypt"] !== undefined);
     expect(svc.p.tasks["websites-open-the-crypt"]?.status).toBe("pending");
     expect(svc.p.tasks["websites-open-the-crypt"]?.text).toBe(

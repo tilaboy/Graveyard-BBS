@@ -6,6 +6,10 @@ inclusion: manual
 
 Make images or short videos from a brief.
 
+repo: none
+
+Work happens in the BBS checkout, on branch `gy/<task-id>`. The outputs (images and videos) are downloadable from the thread: `O` open file, then `D` download.
+
 ## Pipeline
 
 | Stage | Agent role | Output | Gate to next stage |

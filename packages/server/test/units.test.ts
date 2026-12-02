@@ -514,3 +514,27 @@ describe("two processes on one store", () => {
     expect(Object.keys(live.p.tasks)).toContain("websites-after-seed");
   });
 });
+
+describe("board repo mode", () => {
+  it("is read from the `repo:` line of the steering file; none when absent", async () => {
+    const { parseBoard } = await import("../src/boards.js");
+    expect(parseBoard("a", "# x\n\nrepo: new\n").repoMode).toBe("new");
+    expect(parseBoard("a", "# x\nrepo: existing\n").repoMode).toBe("existing");
+    expect(parseBoard("a", "# x\n").repoMode).toBe("none");
+    expect(parseBoard("a", "# x\nrepo: bogus\n").repoMode).toBe("none");
+  });
+  it("the shipped boards: arcade/websites new, bugfix existing, slides/media none", async () => {
+    const { loadBoards } = await import("../src/boards.js");
+    const { REPO_ROOT } = await import("./helpers.js");
+    const b = loadBoards(`${REPO_ROOT}/.kiro/steering/boards`);
+    expect(
+      Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.repoMode])),
+    ).toEqual({
+      arcade: "new",
+      websites: "new",
+      bugfix: "existing",
+      slides: "none",
+      media: "none",
+    });
+  });
+});

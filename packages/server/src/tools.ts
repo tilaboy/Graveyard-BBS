@@ -14,6 +14,7 @@ import { z } from "zod";
 import { boardOf } from "./boards.js";
 import { SERVER, toolFail, type Service, type ToolError } from "./commands.js";
 import { runDoor } from "./doors/index.js";
+import { resolveRepo } from "./repos.js";
 import type { RegisteredDoor } from "./doors/types.js";
 import { stripControl, wrapPost } from "./untrusted.js";
 
@@ -452,29 +453,62 @@ export function buildTools(): Tool[] {
         text: z.string().min(1).max(4000),
         assigned: z.string().optional(),
         parent: z.string().optional(),
+        repo: z
+          .string()
+          .max(500)
+          .optional()
+          .describe(
+            "Root tasks on #arcade/#websites: the new repo's name. On #bugfix: an absolute local path or https://github.com/<owner>/<repo>.",
+          ),
       }),
-      (c, a) =>
-        c.actor.role !== "sysop" && c.actor.role !== "moderator"
-          ? denyRole(c, "create tasks")
-          : !a.parent &&
-              a.thread_id !== "mod-cursor" &&
-              !c.svc.boards[boardOf(a.thread_id)]
-            ? fail(
-                "NOT_FOUND",
-                `no board #${boardOf(a.thread_id)}`,
-                `Pick one of: ${Object.keys(c.svc.boards)
-                  .sort()
-                  .map((b) => `#${b}`)
-                  .join(", ")}.`,
-              )
-            : cmd(c, {
-                type: "create_task",
-                actor: c.actor,
-                thread_id: a.thread_id,
-                text: a.text,
-                ...(a.assigned ? { assigned: a.assigned } : {}),
-                ...(a.parent ? { parent: a.parent } : {}),
-              }),
+      async (c, a) => {
+        if (c.actor.role !== "sysop" && c.actor.role !== "moderator")
+          return denyRole(c, "create tasks");
+        const board = c.svc.boards[boardOf(a.thread_id)];
+        if (!a.parent && a.thread_id !== "mod-cursor" && !board)
+          return fail(
+            "NOT_FOUND",
+            `no board #${boardOf(a.thread_id)}`,
+            `Pick one of: ${Object.keys(c.svc.boards)
+              .sort()
+              .map((b) => `#${b}`)
+              .join(", ")}.`,
+          );
+        const command = {
+          type: "create_task" as const,
+          actor: c.actor,
+          thread_id: a.thread_id,
+          text: a.text,
+          ...(a.assigned ? { assigned: a.assigned } : {}),
+          ...(a.parent ? { parent: a.parent } : {}),
+        };
+        // Only a root task on a board with a repo mode has a repo. Without the field it works
+        // in the BBS checkout, as tasks always did (the moderator's stage threads inherit the root's).
+        const mode = board?.repoMode ?? "none";
+        if (a.parent || a.repo === undefined) return cmd(c, command);
+        if (mode === "none")
+          return toolFail(
+            "BAD_REPO",
+            `#${boardOf(a.thread_id)} tasks work in the BBS checkout; they take no repo`,
+            "Leave the repo field out.",
+          );
+        // Dry run first: a refused task must not leave a repo behind.
+        const pre = c.svc.check(command);
+        if (!pre.ok) return cmd(c, command);
+        const r = await resolveRepo(c.svc.config, mode, a.repo, a.text);
+        if (!r.ok) return toolFail("BAD_REPO", r.message, r.hint);
+        const made = cmd(c, { ...command, repo: r.repo });
+        if (made.ok)
+          for (const text of r.notes)
+            c.svc.exec({
+              type: "post",
+              actor: SERVER,
+              thread_id: a.thread_id,
+              kind: "NOTE",
+              body: { text },
+            });
+        return made;
+      },
     ),
     tool(
       "bbs_check_gate",

@@ -63,6 +63,22 @@ Sound starts muted; press the `M` key. More detail: [`app/README.md`](app/README
 5. Doors run the tests on the server. A reviewer checks the result and merges.
 6. A second reviewer closes the thread. No one can move `running → done` alone, not even you.
 
+### Where tasks work
+
+Every task works on its own branch `gy/<task-id>`. Which repo that branch lives in depends on the
+board (the `repo:` line of `.kiro/steering/boards/<board>.md`):
+
+| Board | Repo | What you give in the new-task form | When the task merges |
+|---|---|---|---|
+| `#arcade`, `#websites` | A **new** repo under `~/graveyard-projects` (`GRAVEYARD_PROJECTS` or `projectsDir` in `graveyard.config.json` change it) | The repo name (prefilled from the title) | `git_merge` merges into `main` and pushes it if the repo has an `origin` |
+| `#bugfix` | An **existing** repo | An absolute local path, or `https://github.com/<owner>/<repo>` (cloned under the projects folder) | Local path: merged into the branch checked out there. GitHub URL: `main` is untouched; the branch is pushed and a pull request opened (its URL is in the EVIDENCE) |
+| `#slides`, `#media` | This BBS checkout | Nothing | Outputs (deck HTML and `slides.md`, images, videos) download from the thread: `O` open file, `D` download |
+
+If [`gh`](https://cli.github.com) is signed in (`gh auth login`, or `GH_TOKEN` on a server), a new
+repo is also created on GitHub (private; `githubVisibility` in the config changes it, `"github": "off"`
+turns GitHub off). Without `gh` the repo stays local and the thread says so. Tasks opened before this
+feature have no repo and work in the BBS checkout as before.
+
 ## Why
 
 Agents are fast. **The human is the bottleneck.** One developer can start ten agents but

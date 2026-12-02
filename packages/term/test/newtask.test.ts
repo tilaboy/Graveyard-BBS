@@ -158,7 +158,7 @@ describe("new-task form: a box with Board, Title, Body and [ Submit ]", () => {
   it("Ctrl+S submits the exact text, a multi-line body keeps its newlines", async () => {
     const { s, acts } = start();
     s.key("xn");
-    s.key("w\tFix the moat!\t");
+    s.key("w\tFix the moat!\t\t"); // Title, Repo (prefilled), Body
     for (const k of "Deep water") s.key(k);
     s.key("\r");
     s.key("\r");
@@ -170,12 +170,13 @@ describe("new-task form: a box with Board, Title, Body and [ Submit ]", () => {
         type: "createTask",
         thread: "websites-fix-the-moat",
         text: "Fix the moat! — Deep water\n\n- no sharks",
+        repo: "fix-the-moat",
       },
     ]);
   });
   it("a paste with newlines lands whole in Body", async () => {
     const { s, acts } = start();
-    s.key("xna\tPasted\t"); // a: #arcade
+    s.key("xna\tPasted\t\t"); // a: #arcade; Title, Repo, Body
     s.key("line one\rline two\r\rline four"); // xterm turns pasted \n into \r
     expect(s.view.form?.body).toBe("line one\nline two\n\nline four");
     s.key("\t\r"); // Tab to [ Submit ], Enter

@@ -26,7 +26,7 @@ export type Action =
   | { type: "approve"; thread: string; ask: string }
   | { type: "forceDone"; thread: string }
   | { type: "steer"; thread: string; text: string }
-  | { type: "createTask"; thread: string; text: string };
+  | { type: "createTask"; thread: string; text: string; repo?: string };
 
 export interface RefusalError {
   code: string;
@@ -66,6 +66,8 @@ export interface Source {
   act(a: Action): Promise<ActResult>;
   /** Read a file the thread's agents wrote. A replay has no files and refuses. */
   readFile(thread: string, path: string): Promise<FileResult>;
+  /** URL that downloads a worktree file as an attachment. A replay has none. */
+  downloadUrl?(thread: string, path: string): string;
   /** Advance time by `dtMs` of wall clock (replay only; live ignores it). */
   advance(dtMs: number): void;
   replay?: ReplayControl;
@@ -379,7 +381,14 @@ export class LiveSource extends Base implements Source {
         : a.type === "approve"
           ? ["sysop/approve", { thread_id: a.thread, ask_id: a.ask }]
           : a.type === "createTask"
-            ? ["tools/bbs_create_task", { thread_id: a.thread, text: a.text }]
+            ? [
+                "tools/bbs_create_task",
+                {
+                  thread_id: a.thread,
+                  text: a.text,
+                  ...(a.repo ? { repo: a.repo } : {}),
+                },
+              ]
             : a.type === "steer"
               ? ["sysop/steer", { thread_id: a.thread, text: a.text }]
               : ["sysop/force-done", { thread_id: a.thread }];
@@ -427,6 +436,10 @@ export class LiveSource extends Base implements Source {
       "BAD_REPLY",
       `server answered HTTP ${res.status} without a file (restart the BBS?)`,
     );
+  }
+
+  downloadUrl(thread: string, path: string): string {
+    return `${this.o.baseUrl}/api/download/${encodeURIComponent(thread)}?path=${encodeURIComponent(path)}&token=${encodeURIComponent(this.o.token)}`;
   }
 
   /** Pull events we have not seen, so the screen updates even if the socket lags. */

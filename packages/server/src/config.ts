@@ -10,6 +10,13 @@ const ConfigSchema = z.object({
   leaseSeconds: z.number().positive().default(60),
   testCommand: z.string().optional(),
   boardsDir: z.string().default(".kiro/steering/boards"),
+  /** Where new and cloned task repos live. Default: env GRAVEYARD_PROJECTS, else ~/graveyard-projects. */
+  projectsDir: z.string().optional(),
+  /** `off`: never touch GitHub, even when `gh` is signed in. */
+  github: z.enum(["auto", "off"]).default("auto"),
+  githubVisibility: z
+    .enum(["private", "public", "internal"])
+    .default("private"),
 });
 export type Config = z.infer<typeof ConfigSchema>;
 
