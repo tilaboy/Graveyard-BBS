@@ -646,6 +646,25 @@ export function plan(
     const l = s.live[t];
     if (!l || started.has(t) || finished(t) || p.tasks[t]?.status === "blocked")
       continue;
+    // An agent that ACKed, posted, and left a thread that is not running ended its turn on
+    // purpose (for example "no merge EVIDENCE yet"). Respawning it repeats the same answer and
+    // spends credits: ask the Sysop once instead. Only a silent exit, or one mid-run, is a crash.
+    const mine = log.filter((e) => e.thread_id === t && e.caller === l.handle);
+    const lastAck = mine.map((e) => e.type).lastIndexOf("ACK");
+    const said = lastAck >= 0 ? mine.slice(lastAck + 1) : [];
+    if (said.length > 0 && p.tasks[t]?.status !== "running") {
+      delete s.live[t];
+      const last = [...said].reverse().find((e) => e.type === "NOTE");
+      const why =
+        last && typeof last.body === "object" && "text" in last.body
+          ? clip(String(last.body.text), 200)
+          : "no reason posted";
+      escalate(
+        t,
+        `??? ${l.handle} ended its turn and left ${t} ${p.tasks[t]?.status ?? "open"}: ${why} Sysop, answer to respawn it, or fix what it waits for.`,
+      );
+      continue;
+    }
     delete s.live[t];
     s.respawns[t] = (s.respawns[t] ?? 0) + 1;
     if (s.respawns[t]! <= MAX_RESPAWNS) {
