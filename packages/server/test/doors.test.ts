@@ -542,12 +542,43 @@ describe("deploy door (task 8 local, task 16 S3 with a fake client)", () => {
     expect(r.ok && r.value.exit_code).toBe(0);
     expect(
       readFileSync(
-        join(env.config.dataDir, "deploy", "websites-d", "css", "a.css"),
+        join(
+          env.config.dataDir,
+          "published",
+          "sites",
+          "websites-d",
+          "css",
+          "a.css",
+        ),
         "utf8",
       ),
     ).toBe("b{}");
     expect(String(lastEvidence(svc, "websites-d").extra["url"])).toMatch(
       /^file:\/\/.*index\.html$/,
+    );
+  });
+
+  it("with no dir, deploys a site kept at the repo root, without .git, node_modules or tests, at a served URL", async () => {
+    const { env, svc, wt, token } = await claimed();
+    writeFileSync(join(wt, "index.html"), "<h1>root</h1>");
+    mkdirSync(join(wt, "node_modules", "x"), { recursive: true });
+    writeFileSync(join(wt, "node_modules", "x", "i.js"), "");
+    mkdirSync(join(wt, "test"), { recursive: true });
+    writeFileSync(join(wt, "test", "a.test.js"), "");
+    const door = makeDeploy(
+      async (root) => new LocalTarget(root, "/published/sites"),
+    );
+    const r = await runDoor(svc, [door], release, "websites-d", "deploy", {
+      lock_token: token,
+    });
+    expect(r.ok && r.value.exit_code).toBe(0);
+    const out = join(env.config.dataDir, "published", "sites", "websites-d");
+    expect(readFileSync(join(out, "index.html"), "utf8")).toBe("<h1>root</h1>");
+    expect(existsSync(join(out, "node_modules"))).toBe(false);
+    expect(existsSync(join(out, "test"))).toBe(false);
+    expect(existsSync(join(out, ".git"))).toBe(false);
+    expect(lastEvidence(svc, "websites-d").extra["url"]).toBe(
+      "/published/sites/websites-d/",
     );
   });
 

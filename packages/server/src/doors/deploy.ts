@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -22,14 +23,22 @@ export interface DeployTarget {
 
 /** Task 8: copy the site into a local static folder. */
 export class LocalTarget implements DeployTarget {
-  constructor(private readonly root: string) {}
+  /** `urlBase`: where the BBS serves `root` (e.g. `/published/sites`); without it, a file:// URL. */
+  constructor(
+    private readonly root: string,
+    private readonly urlBase?: string,
+  ) {}
   async deploy(thread: string, files: DeployFile[]) {
     for (const f of files) {
       const to = join(this.root, thread, f.rel);
       mkdirSync(dirname(to), { recursive: true });
       writeFileSync(to, f.body);
     }
-    return { url: pathToFileURL(join(this.root, thread, "index.html")).href };
+    return {
+      url: this.urlBase
+        ? `${this.urlBase}/${thread}/`
+        : pathToFileURL(join(this.root, thread, "index.html")).href,
+    };
   }
 }
 
@@ -136,13 +145,20 @@ export async function targetFromEnv(
   const distribution = env["GRAVEYARD_DEPLOY_DISTRIBUTION"];
   return bucket && distribution
     ? new S3Target(await awsClientFromSdk(), bucket, distribution)
-    : new LocalTarget(localRoot);
+    : new LocalTarget(localRoot, "/published/sites");
 }
+
+/** Never deployed: version control, dependencies, agent config and tests. */
+const SKIP = new Set([".git", "node_modules", ".kiro", ".graveyard", "test"]);
+
+/** Where a site's index.html usually is, when the release names no `dir`. */
+const SITE_DIRS = ["site", "dist", "public", "."];
 
 export function readTree(root: string): DeployFile[] {
   const out: DeployFile[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
+      if (SKIP.has(name)) continue;
       const p = join(dir, name);
       if (statSync(p).isDirectory()) walk(p);
       else
@@ -169,8 +185,18 @@ export function makeDeploy(
   return defineDoor({
     name: "deploy",
     lock: "deploy",
-    argsSchema: z.object({ dir: z.string().default("site") }),
-    async run(ctx, args) {
+    argsSchema: z.object({ dir: z.string().optional() }),
+    async run(ctx, a) {
+      // No dir: the first of site/, dist/, public/ or the repo root that has an index.html
+      // (a new #websites repo keeps it at the root; seen live: "site" missing, exit 1 three times).
+      const dir =
+        a.dir ??
+        SITE_DIRS.find((d) => {
+          const p = inside(ctx.worktree, d);
+          return !!p && existsSync(join(p, "index.html"));
+        }) ??
+        "site";
+      const args = { dir };
       const src = inside(ctx.worktree, args.dir);
       if (!src)
         return {
@@ -185,7 +211,10 @@ export function makeDeploy(
       }
       if (!files.some((f) => f.rel === "index.html"))
         return { exitCode: 1, log: `no index.html in '${args.dir}'\n` };
-      const target = await getTarget(join(ctx.svc.config.dataDir, "deploy"));
+      // Under published/: the BBS serves it at /published/sites/<thread>/ (api.ts /published/*).
+      const target = await getTarget(
+        join(ctx.svc.config.dataDir, "published", "sites"),
+      );
       const { url } = await target.deploy(ctx.thread_id, files);
       return {
         exitCode: 0,
