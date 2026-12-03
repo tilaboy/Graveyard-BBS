@@ -925,7 +925,7 @@ function bye(): string[] {
 
 const HELP: Record<string, string> = {
   login: "any key: enter · N new task · M sound",
-  tree: "↑↓ move · ←→ fold · Enter thread · O open file · R reply · N new task · B W S D L U · Esc menu",
+  tree: "↑↓ move · ←→ fold · Enter thread · O open file · R reply · N new task · T summary · B W S D L U · Esc menu",
   menu: "KEYS (no mouse): B boards W who S sysop D doors L log U news N new task",
   boards: "↑↓ select · Enter open · N new task · Esc back",
   threads: "↑↓ select · Enter open · N new task · Esc back",
