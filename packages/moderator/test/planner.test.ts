@@ -29,7 +29,7 @@ describe("pipelines come from the board steering files", () => {
       spec: true,
     });
     expect(O.pipelines["websites"]?.[0]?.spec).toBe(true);
-    expect(O.pipelines["slides"]?.[0]?.spec).toBe(false);
+    expect(O.pipelines["slides"]?.[0]?.spec).toBe(true);
     expect(O.pipelines["bugfix"]?.map((s) => s.role)).toEqual([
       "moderator",
       "builder",
