@@ -656,7 +656,10 @@ export function plan(
     const mine = log.filter((e) => e.thread_id === t && e.caller === l.handle);
     const lastAck = mine.map((e) => e.type).lastIndexOf("ACK");
     const said = lastAck >= 0 ? mine.slice(lastAck + 1) : [];
-    if (said.length > 0 && p.tasks[t]?.status !== "running") {
+    // A last post that is a NOTE or REP is a sign-off even on a running thread (seen live: a
+    // designer posted "the gate door is missing, stopping here" three times, each respawned).
+    const signedOff = ["NOTE", "REP"].includes(said.at(-1)?.type ?? "");
+    if (said.length > 0 && (p.tasks[t]?.status !== "running" || signedOff)) {
       delete s.live[t];
       const last = [...said].reverse().find((e) => e.type === "NOTE");
       const why =
