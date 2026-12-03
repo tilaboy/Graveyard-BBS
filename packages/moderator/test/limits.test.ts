@@ -207,17 +207,21 @@ describe("dead agent respawn", () => {
 
   it("with no NOTE of its own, the ??? quotes the server's refusal", () => {
     const { log, o, state } = start("running");
-    const h = state.live[T]!.handle;
+    log.status(T, "running", "awaiting-review", state.live[T]!.handle);
+    // The reviewer the moderator started for awaiting-review is the agent that dies.
+    const st = plan(state, log.events, o).state;
+    const rh = st.live[T]!.handle;
     log
-      .ack(T, h)
-      .status(T, "running", "awaiting-review", h)
+      .ack(T, rh)
+      .post("ASK", T, rh, "pass?")
       .post(
         "NOTE",
         T,
         "server",
         "ACCESS DENIED: done: missing precondition gate",
       );
-    const r = plan(state, log.events, gone(o));
+    const r = plan(st, log.events, gone(o));
+    expect(spawns(r.actions)).toEqual([]);
     expect(of(r.actions, "escalate")[0]?.text).toContain(
       "missing precondition gate",
     );
