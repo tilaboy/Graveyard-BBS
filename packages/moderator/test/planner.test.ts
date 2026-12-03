@@ -259,6 +259,15 @@ describe("R4 recovery", () => {
     expect(spawns(r.actions)[0]).toMatchObject({ resume: true });
     expect(r.state.respawns["slides-pitch-outline"]).toBe(0);
   });
+  it("a Sysop ANSWER on an awaiting-review thread resumes its reviewer, not its owner", () => {
+    const t = "slides-pitch-outline";
+    const log = base().status(t, "running", "awaiting-review");
+    const st = plan(initialState(), log.events, O).state;
+    log.post("ANSWER", t, "sysop", "respawn it");
+    const sp = spawns(plan(st, log.events, O).actions);
+    expect(sp).toHaveLength(1);
+    expect(sp[0]).toMatchObject({ thread: t, role: "reviewer", resume: true });
+  });
   it("only crash respawns count: stage, reviewer and resume spawns never hit the limit", () => {
     const t = "slides-pitch-outline";
     const log = base()

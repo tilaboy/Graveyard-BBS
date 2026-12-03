@@ -589,7 +589,11 @@ export function plan(
       s.respawns[t] = 0;
       s.rejects[t] = 0;
       s.escalated = s.escalated.filter((x) => x !== t);
-      spawn(t, rec.role, rec.handle, true);
+      // A thread in awaiting-review waits for its reviewer, not its owner: the owner cannot move
+      // it (seen live: a builder respawned 3 times on "respawn it", each one only re-posted its REP).
+      if (p.tasks[t]?.status === "awaiting-review")
+        spawn(t, "reviewer", closerOf(t, rec.role), true);
+      else spawn(t, rec.role, rec.handle, true);
     } else if (
       (e.type === "NOTE" || e.type === "MILESTONE") &&
       rec &&
