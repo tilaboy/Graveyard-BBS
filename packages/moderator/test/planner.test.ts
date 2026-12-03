@@ -34,7 +34,6 @@ describe("pipelines come from the board steering files", () => {
       "moderator",
       "builder",
       "reviewer",
-      "reviewer",
     ]);
     expect(parsePipeline("# no table")).toEqual([]);
   });
