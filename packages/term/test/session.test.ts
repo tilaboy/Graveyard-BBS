@@ -161,9 +161,9 @@ describe("R1.6 Sysop actions", () => {
     s.key("xs");
     return { ...f, s, out };
   };
-  it("[A] types an answer, Enter sends it, Esc cancels", async () => {
+  it("[R] types an answer, Enter sends it, Esc cancels", async () => {
     const { s, acts } = goSysop();
-    s.key("aBlood\x7fd red\r");
+    s.key("rBlood\x7fd red\r");
     await settle();
     expect(acts).toEqual([
       {
@@ -173,16 +173,18 @@ describe("R1.6 Sysop actions", () => {
         text: "Blood red",
       },
     ]);
-    s.key("ax\x1b");
+    s.key("rx\x1b");
     await settle();
     expect(acts).toHaveLength(1);
   });
-  it("[P] approves and [N] denies", async () => {
+  it("[P] approves; typing deny answers; [A] does nothing", async () => {
     const { s, acts } = goSysop();
-    s.key("pn");
+    s.key("ap");
     await settle();
-    expect(acts.map((a) => a.type)).toEqual(["approve", "answer"]);
-    expect(acts[1]).toMatchObject({ text: "deny" });
+    expect(acts.map((a) => a.type)).toEqual(["approve"]);
+    s.key("rdeny\r");
+    await settle();
+    expect(acts[1]).toMatchObject({ type: "answer", text: "deny" });
   });
 });
 

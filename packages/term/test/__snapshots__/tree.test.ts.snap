@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`needs-you monster > snapshot 1`] = `
-" GRAVEYARD BBS · boards tree                                                          sound off [M] 
+" GRAVEYARD BBS · boards tree                                🧟 1 need you · ! answer  sound off [M] 
   ❓🦇 1 needs you
 
 ▶ ▾ #arcade  (1)
@@ -28,6 +28,6 @@ exports[`needs-you monster > snapshot 1`] = `
 
 
 
- ↑↓ move · ←→ fold · Enter thread · O open file · R reply · N new task · T summary · B W S D L U · …
+ ↑↓ move · ←→ fold · Enter open · O open file · R reply · N new task · ! answer · Esc menu
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;

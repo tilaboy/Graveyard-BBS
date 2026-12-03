@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`snapshots: every screen (task 9) > boards  1`] = `
-" GRAVEYARD BBS · boards                                                               sound off [M] 
+" GRAVEYARD BBS · boards                                     🧟 1 need you · ! answer  sound off [M] 
   board         open   total  busy doors
 ▶ #arcade       0      1      — 💤 idle
   #websites     1      1      —
@@ -33,7 +33,7 @@ exports[`snapshots: every screen (task 9) > boards  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > bulletins  1`] = `
-" GRAVEYARD BBS · bulletins                                                            sound off [M] 
+" GRAVEYARD BBS · bulletins                                  🧟 1 need you · ! answer  sound off [M] 
   Bulletins — 1 lesson in the hub (an epitaph)
 ▶ 🪦 source: graveyard-bbs / websites-landing · forms
       Validate email on the server.
@@ -65,7 +65,7 @@ exports[`snapshots: every screen (task 9) > bulletins  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > bye  1`] = `
-" GRAVEYARD BBS · goodbye                                                              sound off [M] 
+" GRAVEYARD BBS · goodbye                                    🧟 1 need you · ! answer  sound off [M] 
 
 
   NO CARRIER
@@ -97,7 +97,7 @@ exports[`snapshots: every screen (task 9) > bye  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > deck  1`] = `
-" GRAVEYARD BBS · deck viewer                                                          sound off [M] 
+" GRAVEYARD BBS · deck viewer                                🧟 1 need you · ! answer  sound off [M] 
   Deck pitch  (thread slides-pitch, running)
   [Enter] open the viewer: published/decks/pitch/index.html
 
@@ -129,7 +129,7 @@ exports[`snapshots: every screen (task 9) > deck  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > doors  1`] = `
-" GRAVEYARD BBS · doors                                                                sound off [M] 
+" GRAVEYARD BBS · doors                                      🧟 1 need you · ! answer  sound off [M] 
   Doors (locks)
   💤 No door has been touched.
 
@@ -161,7 +161,7 @@ exports[`snapshots: every screen (task 9) > doors  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > log  1`] = `
-" GRAVEYARD BBS · log                                                                  sound off [M] 
+" GRAVEYARD BBS · log                                        🧟 1 need you · ! answer  sound off [M] 
   #1 20:00:01 moderator-1 TASK      websites-landing
   #2 20:00:02 moderator-1 SYSTEM    websites-landing
   #3 20:00:03 builder-1   ACK       websites-landing
@@ -193,7 +193,7 @@ exports[`snapshots: every screen (task 9) > log  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > login  1`] = `
-" GRAVEYARD BBS · login                                                                sound off [M] 
+" GRAVEYARD BBS · login                                      🧟 1 need you · ! answer  sound off [M] 
 
   ╔═╗┬─┐┌─┐┬  ┬┌─┐┬ ┬┌─┐┬─┐┌┬┐  ╔╗ ╔╗ ╔═╗
   ║ ╦├┬┘├─┤└┐┌┘├┤ └┬┘├─┤├┬┘ ││  ╠╩╗╠╩╗╚═╗
@@ -225,7 +225,7 @@ exports[`snapshots: every screen (task 9) > login  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > menu  1`] = `
-" GRAVEYARD BBS · main menu                                                            sound off [M] 
+" GRAVEYARD BBS · main menu                                  🧟 1 need you · ! answer  sound off [M] 
 
   [B]oards   [W]ho's online   [S]ysop queue (1)   [D]oors   [L]og   [N]ew task
   [U] Bulletins (0 lessons)   [M]ute sound   [G]oodbye
@@ -257,7 +257,7 @@ exports[`snapshots: every screen (task 9) > menu  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > sysop  1`] = `
-" GRAVEYARD BBS · sysop queue                                                          sound off [M] 
+" GRAVEYARD BBS · sysop queue                                🧟 1 need you · ! answer  sound off [M] 
   Sysop queue — 1 waiting
 ▶ ❓🦇 websites-landing from builder-1 · ask e6
       Dark theme or blood-red? (answer A or B)
@@ -284,12 +284,12 @@ exports[`snapshots: every screen (task 9) > sysop  1`] = `
 
 
 
- ↑↓ select · A answer · P approve · N deny · Enter open thread · Esc back · T summary
+ ↑↓ select · R answer · P approve · Enter open thread · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
 exports[`snapshots: every screen (task 9) > thread arcade-snake 1`] = `
-" GRAVEYARD BBS · thread                                                               sound off [M] 
+" GRAVEYARD BBS · thread                                     🧟 1 need you · ! answer  sound off [M] 
   arcade-snake  ✅ done           laid to rest
   owner builder-2 · turns left 50 · seconds left 3600
 
@@ -316,12 +316,12 @@ exports[`snapshots: every screen (task 9) > thread arcade-snake 1`] = `
 
 
 
- ↑↓ scroll · O open file · R reply · N new task · X force done · Esc back · T summary
+ ↑↓ scroll · O open file · R reply · X force done · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
 exports[`snapshots: every screen (task 9) > thread websites-landing 1`] = `
-" GRAVEYARD BBS · thread                                                               sound off [M] 
+" GRAVEYARD BBS · thread                                     🧟 1 need you · ! answer  sound off [M] 
   websites-landing  🔒 blocked        trapped in the crypt (ask:e6)
   owner builder-1 · turns left 50 · seconds left 3600
 
@@ -348,12 +348,12 @@ exports[`snapshots: every screen (task 9) > thread websites-landing 1`] = `
 
 
 
- ↑↓ scroll · O open file · R reply · A answer · P approve · N deny · X force done · Esc back · T su…
+ ↑↓ scroll · O open file · R reply/answer · P approve · X force done · Esc back · T summary
 · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ ·· ▒ · ░░ · · ░ "
 `;
 
 exports[`snapshots: every screen (task 9) > threads  1`] = `
-" GRAVEYARD BBS · threads                                                              sound off [M] 
+" GRAVEYARD BBS · threads                                    🧟 1 need you · ! answer  sound off [M] 
   #websites  1 thread
 ▶ 🔒 blocked        websites-landing         builder-1    Haunted landing page (ask:e6)
 
@@ -385,7 +385,7 @@ exports[`snapshots: every screen (task 9) > threads  1`] = `
 `;
 
 exports[`snapshots: every screen (task 9) > who  1`] = `
-" GRAVEYARD BBS · who's online                                                         sound off [M] 
+" GRAVEYARD BBS · who's online                               🧟 1 need you · ! answer  sound off [M] 
   caller        role       board       status            lock / queue          left   state
   moderator-1   moderator  —           —                 —                     —      haunting
   builder-1     builder    #slides     🔥 running        —                     60:00  haunting

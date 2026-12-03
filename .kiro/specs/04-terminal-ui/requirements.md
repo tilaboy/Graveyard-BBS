@@ -40,9 +40,19 @@ The Costume: an ANSI BBS that looks like 1993 and updates live.
 - R4.9 WHEN the server has guest read access on (`guestRead` or `GRAVEYARD_GUEST=1`) AND the page
   has no `#token=`, the terminal SHALL open as a read-only guest (`bbs_whoami` answers `guest`): the
   title says `GRAVEYARD BBS · Guest`, the login says `Welcome, guest…`, and every key that would
-  change something (N, R, A, P, deny, X) SHALL send nothing and flash that guest mode cannot write.
+  change something (N, R, P, !, X) SHALL send nothing and flash that guest mode cannot write.
   WHEN guest access is off THEN the page SHALL say the BBS is private and to ask the Sysop for a login
   link. A wrong token SHALL never fall back to guest.
+- R4.10 Answering an agent's question SHALL take one key. `R` on the thread screen, the tree cursor's
+  thread or the Sysop-queue selection SHALL open the `Answer <thread>` prompt WHEN that thread has an
+  open ASK (otherwise it replies as before; typing `approve` or `deny` is an ordinary answer). `P`
+  SHALL approve that ASK on the tree, the thread and the Sysop screens. `A` (answer) and `N` as
+  "deny" SHALL NOT exist: `N` always starts a new task. `!` (tree, thread, boards, threads, Sysop
+  queue, who, log, menu, login) SHALL jump to the next open ASK, oldest first and cycling: the tree
+  cursor lands on its row, folds open as needed, and its Answer prompt opens; with none open it
+  SHALL flash `No questions waiting.` WHEN ASKs are open the header of every screen SHALL show
+  `🧟 n need you · ! answer` (hidden at 0 and for guests). The tree help line SHALL read
+  `R answer · P approve` on an ASK row; `B W S D L U` stay as keys but leave the tree help line.
 
 ## R5 Halloween theme (see `.kiro/steering/theme.md`)
 

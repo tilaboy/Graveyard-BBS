@@ -79,12 +79,13 @@ describe("[N] new task works wherever the help line says so", () => {
     await settle();
     expect(acts[0]).toMatchObject({ thread: "arcade-ghost" });
   });
-  it("on the Sysop queue and a thread with an open ASK, N still denies", async () => {
-    const { s, acts } = start();
+  it("on the Sysop queue and a thread with an open ASK, N starts a new task (no deny)", async () => {
+    const { s, acts, screen } = start();
     s.key("xs");
     s.key("N");
     await settle();
-    expect(acts[0]).toMatchObject({ type: "answer", text: "deny" });
+    expect(screen()).toContain(FORM);
+    expect(acts).toEqual([]);
   });
   it("on a thread with no open ASK, N starts a new task and the help line shows it", () => {
     const w = new World();
