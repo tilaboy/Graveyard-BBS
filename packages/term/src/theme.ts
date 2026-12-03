@@ -78,7 +78,7 @@ export const STATUS: Record<Status, StatusTheme> = {
     phrase: "awaits the reviewer",
   },
   done: { emoji: EMOJI.done, color: COLOR.pass, phrase: WORDS.done },
-  cancelled: { emoji: "", color: COLOR.note, phrase: WORDS.cancelled },
+  cancelled: { emoji: "✝", color: COLOR.note, phrase: WORDS.cancelled },
 };
 
 /** Colour per post type (theme.md "Colours"). */

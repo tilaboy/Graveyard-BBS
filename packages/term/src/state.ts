@@ -200,12 +200,11 @@ export const BOARDS = [
 ] as const;
 const KNOWN = new Set<string>(BOARDS);
 
-/** Tasks the BBS shows: on a known board, not a system thread, not cancelled (kept in the log). */
+/** Tasks the BBS shows: on a known board, not a system thread. Cancelled ones stay visible (✝ exorcised), never hidden. */
 export const threadsOf = (s: State, board?: string): Task[] =>
   Object.values(s.p.tasks).filter(
     (t) =>
       !SYSTEM_THREADS.has(t.thread_id) &&
-      t.status !== "cancelled" &&
       KNOWN.has(boardOf(t.thread_id)) &&
       (!board || boardOf(t.thread_id) === board),
   );
