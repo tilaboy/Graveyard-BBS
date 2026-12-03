@@ -11,7 +11,7 @@
     "graveyard-site": "./bin/site.mjs"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=60000",
     "typecheck": "tsc --noEmit -p .",
     "build": "tsx src/build-cli.ts client"
   },

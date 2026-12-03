@@ -7,7 +7,8 @@ import { defineDoor } from "./types.js";
 export const runTests = defineDoor({
   name: "run_tests",
   argsSchema: z.object({
-    timeout_s: z.number().positive().max(900).default(120),
+    // A full suite on a 2-core host with other agents testing takes ~2 min; 120 s cut it off (exit 124).
+    timeout_s: z.number().positive().max(1800).default(600),
   }),
   async run(ctx, args) {
     const slug = slugOf(rootOf(ctx.svc.p.tasks, ctx.thread_id));
