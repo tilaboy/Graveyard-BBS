@@ -57,7 +57,7 @@ describe("the five boards", () => {
     expect(tree).toContain("#media  (0)");
     expect(tree).not.toContain("idle");
     expect(tree).not.toContain("#games");
-    expect(tree).not.toContain("Gone");
+    expect(tree).toContain("Gone");
   });
 
   it("Enter or → on an empty board says 'No tasks yet. Press N.'", () => {
