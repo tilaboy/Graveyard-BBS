@@ -185,6 +185,26 @@ describe("dead agent respawn", () => {
     );
   });
 
+  it("an agent that signed off with a NOTE on a running thread is not respawned: one ???", () => {
+    const { log, o, state } = start("running");
+    const h = state.live[T]!.handle;
+    log
+      .ack(T, h)
+      .post("NOTE", T, h, "The gate door is missing. Stopping here.");
+    const r = plan(state, log.events, gone(o));
+    expect(spawns(r.actions)).toEqual([]);
+    expect(of(r.actions, "escalate")[0]?.text).toContain(
+      "gate door is missing",
+    );
+  });
+
+  it("a running agent whose last post is not a sign-off is still respawned", () => {
+    const { log, o, state } = start("running");
+    const h = state.live[T]!.handle;
+    log.ack(T, h).post("ASK", T, h, "which colour?");
+    expect(spawns(plan(state, log.events, gone(o)).actions)).toHaveLength(1);
+  });
+
   it("an agent that ACKed and died silently is still respawned", () => {
     const { log, o, state } = start();
     log.ack(T, state.live[T]!.handle);

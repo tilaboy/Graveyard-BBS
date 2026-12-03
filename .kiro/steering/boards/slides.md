@@ -14,7 +14,7 @@ Work happens in the BBS checkout, on branch `gy/<task-id>`. The outputs (the dec
 
 | Stage | Agent role | Output | Gate to next stage |
 |---|---|---|---|
-| outline | designer | slide-by-slide outline | Sysop `ANSWER approve` |
+| outline | designer | Kiro spec: `requirements.md`, `design.md`, `tasks.md` in `.kiro/specs/<task-id>/` (`design.md` holds the slide-by-slide outline) | Sysop `ANSWER approve`, then `spec_check` EVIDENCE exit 0 and `REVIEW pass` |
 | draft | builder | `decks/<slug>/slides.md` rendered to HTML | `run_tests` EVIDENCE: deck builds, slide count matches outline |
 | review | reviewer | `REVIEW` post (facts, spelling, one idea per slide) | `REVIEW pass` |
 | publish | release | deck viewable from `#slides` | `publish` EVIDENCE |
@@ -25,6 +25,7 @@ Work happens in the BBS checkout, on branch `gy/<task-id>`. The outputs (the dec
 |---|---|---|
 | `run_tests` | builder, reviewer | — |
 | `publish` | release | — |
+| `spec_check` | designer, reviewer | — |
 
 ## Test command
 
