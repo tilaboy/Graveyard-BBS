@@ -159,3 +159,27 @@ describe("login board summary", () => {
     );
   });
 });
+
+describe("T brings the login summary back", () => {
+  it("after the login auto-enters the tree, T shows the summary again with its countdown", () => {
+    const t = live({ reducedMotion: false });
+    t.at(LOGIN_AUTO_MS);
+    expect(t.screen()).toContain("boards tree");
+    t.at(LOGIN_AUTO_MS + 2000);
+    t.s.key("t");
+    expect(t.screen()).toContain("Press any key");
+    expect(t.screen()).toContain("entering in 10…");
+    expect(t.screen()).toContain("#arcade");
+    t.at(LOGIN_AUTO_MS + 2000 + 1500);
+    expect(t.screen()).toContain("entering in 9…");
+    t.at(LOGIN_AUTO_MS + 2000 + LOGIN_AUTO_MS);
+    expect(t.screen()).toContain("boards tree");
+  });
+  it("T on the tree shows the summary, not the tree", () => {
+    const t = live({ reducedMotion: true });
+    t.s.key("x");
+    expect(t.screen()).toContain("boards tree");
+    t.s.key("t");
+    expect(t.screen()).toContain("Press any key");
+  });
+});

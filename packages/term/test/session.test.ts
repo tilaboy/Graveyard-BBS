@@ -44,7 +44,7 @@ describe("navigation", () => {
     t.session.key("\x1b");
     expect(t.last()).toContain("[B]oards");
     t.session.key("t");
-    expect(t.last()).toContain("boards tree");
+    expect(t.last()).toContain("Press any key");
   });
   it("boards → threads → thread with Enter", () => {
     const t = replaySession(threeThreads());
