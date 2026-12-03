@@ -205,6 +205,24 @@ describe("dead agent respawn", () => {
     expect(spawns(plan(state, log.events, gone(o)).actions)).toHaveLength(1);
   });
 
+  it("with no NOTE of its own, the ??? quotes the server's refusal", () => {
+    const { log, o, state } = start("running");
+    const h = state.live[T]!.handle;
+    log
+      .ack(T, h)
+      .status(T, "running", "awaiting-review", h)
+      .post(
+        "NOTE",
+        T,
+        "server",
+        "ACCESS DENIED: done: missing precondition gate",
+      );
+    const r = plan(state, log.events, gone(o));
+    expect(of(r.actions, "escalate")[0]?.text).toContain(
+      "missing precondition gate",
+    );
+  });
+
   it("an agent that ACKed and died silently is still respawned", () => {
     const { log, o, state } = start();
     log.ack(T, state.live[T]!.handle);
