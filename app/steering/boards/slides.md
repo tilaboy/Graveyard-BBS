@@ -29,4 +29,8 @@ Work happens in the BBS checkout, on branch `gy/<task-id>`. The outputs (the dec
 
 ## Test command
 
-`npm run build --silent -w decks/<slug>`
+`npm test --silent -w decks/<slug>`
+
+Every draft sub-task runs the deck's own tests, so a scaffold task can pass before the build
+exists. The task that writes the build adds a test that runs it and checks the slide count
+matches the outline.

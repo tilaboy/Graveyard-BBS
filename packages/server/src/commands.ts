@@ -169,6 +169,19 @@ export class Service {
     return [...latest.values()].every((c) => c === 0);
   }
 
+  /** The latest exit code per door on a thread, e.g. `run_tests exit 1`, for error messages. */
+  gateSummary(threadId: string): string {
+    const latest = new Map<string, number>();
+    for (const post of this.p.tasks[threadId]?.posts ?? []) {
+      if (post.type !== "EVIDENCE") continue;
+      const ev = parseEvidence(post.text);
+      if (ev) latest.set(ev.door, ev.exit_code);
+    }
+    return latest.size
+      ? [...latest].map(([d, c]) => `${d} exit ${c}`).join(", ")
+      : "no door EVIDENCE yet";
+  }
+
   /** git_merge runs only where the gate names it: top tasks, and stages like `review` (never a split build). */
   mayMerge(threadId: string): boolean {
     const stage = stageOf(

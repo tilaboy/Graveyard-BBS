@@ -239,8 +239,21 @@ export function buildTools(): Tool[] {
         to: z.enum(STATUSES),
         reason: z.string().max(500).optional(),
       }),
-      (c, a) =>
-        cmd(
+      (c, a) => {
+        // Submitting red work strands the thread: the reviewer may pass it, but `done` is refused
+        // on the gate, and no one is left to fix it (seen live on #websites and #slides). So the
+        // owner may only submit once the stage's gate doors are green.
+        if (
+          a.to === "awaiting-review" &&
+          c.svc.p.tasks[a.thread_id]?.status === "running" &&
+          !c.svc.gateOk(a.thread_id)
+        )
+          return toolFail(
+            "NO_EVIDENCE",
+            `${a.thread_id}: the stage's gate is not green (${c.svc.gateSummary(a.thread_id)})`,
+            "Fix what the failing door's log names, run the door again until it is exit 0, then submit.",
+          );
+        return cmd(
           c,
           {
             type: "set_status",
@@ -251,7 +264,8 @@ export function buildTools(): Tool[] {
             gate_ok: c.svc.gateOk(a.thread_id),
           },
           () => ({ thread_id: a.thread_id, status: a.to }),
-        ),
+        );
+      },
     ),
 
     tool(
