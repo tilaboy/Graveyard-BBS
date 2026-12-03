@@ -661,7 +661,20 @@ export function plan(
     const signedOff = ["NOTE", "REP"].includes(said.at(-1)?.type ?? "");
     if (said.length > 0 && (p.tasks[t]?.status !== "running" || signedOff)) {
       delete s.live[t];
-      const last = [...said].reverse().find((e) => e.type === "NOTE");
+      // Its own last NOTE, else the server's last refusal after its ACK (e.g. "done: missing
+      // precondition gate"), so the Sysop sees why it stopped instead of "no reason posted".
+      const ackSeq = said[0] ? said[0].seq - 1 : 0;
+      const refusal = log
+        .filter(
+          (e) =>
+            e.thread_id === t &&
+            e.caller === "server" &&
+            e.type === "NOTE" &&
+            e.seq > ackSeq,
+        )
+        .at(-1);
+      const last =
+        [...said].reverse().find((e) => e.type === "NOTE") ?? refusal;
       const why =
         last && typeof last.body === "object" && "text" in last.body
           ? clip(String(last.body.text), 200)

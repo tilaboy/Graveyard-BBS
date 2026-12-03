@@ -15,6 +15,7 @@ import {
 import { makeImageGen } from "../src/doors/image-gen.js";
 import { readPublished } from "../src/doors/publish.js";
 import { answer } from "../src/sysop.js";
+import { buildTools, callTool, type ToolCtx } from "../src/tools.js";
 import { ensureWorktree } from "../src/worktree.js";
 import { makeEnv } from "./helpers.js";
 
@@ -130,6 +131,34 @@ describe("run_tests door (R4.1, R4.2)", () => {
     const r = await runDoor(svc, doors, builder, "slides-f", "run_tests", {});
     expect(r.ok && r.value.exit_code).toBe(3);
     expect(svc.gateOk("slides-f")).toBe(false);
+  });
+
+  it("the owner cannot submit for review while the gate is red; once green it can", async () => {
+    const env = makeEnv({ testCommand: "exit 3" });
+    const svc = env.open();
+    running(svc, "slides-g", builder);
+    await runDoor(svc, doors, builder, "slides-g", "run_tests", {});
+    const tools = buildTools();
+    const ctx: ToolCtx = {
+      svc,
+      doors,
+      actor: { handle: "b1", role: "builder" },
+    };
+    const red = await callTool(tools, ctx, "bbs_set_status", {
+      thread_id: "slides-g",
+      to: "awaiting-review",
+    });
+    expect(!red.ok && red.error.code).toBe("NO_EVIDENCE");
+    expect(!red.ok && red.error.message).toContain("run_tests exit 3");
+    expect(svc.p.tasks["slides-g"]!.status).toBe("running");
+    svc.config.testCommand = "true";
+    await runDoor(svc, doors, builder, "slides-g", "run_tests", {});
+    const green = await callTool(tools, ctx, "bbs_set_status", {
+      thread_id: "slides-g",
+      to: "awaiting-review",
+    });
+    expect(green.ok).toBe(true);
+    expect(svc.p.tasks["slides-g"]!.status).toBe("awaiting-review");
   });
 
   it("times out a slow command (exit 124)", async () => {
