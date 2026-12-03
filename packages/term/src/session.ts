@@ -8,7 +8,6 @@ import {
   askList,
   boardsList,
   gameList,
-  denyScreen,
   fileLines,
   pageOf,
   postText,
@@ -22,10 +21,12 @@ import { AUTO_BOARD, formGuess } from "./route.js";
 import type { Action, Source } from "./source.js";
 import {
   boardNames,
+  boardOf,
   GUEST,
   GUEST_FLASH,
   newView,
   openAsks,
+  type OpenAsk,
   repoModeOf,
   type NewTaskForm,
   threadsOf,
@@ -35,6 +36,19 @@ import { BELL_REPEAT_MS, LOGIN_AUTO_MS, type SoundName } from "./theme.js";
 
 /** How long a one-line notice stays before it clears itself. */
 export const FLASH_MS = 3000;
+
+/** Screens where [!] jumps to the next open ASK (the ones where [N] starts a new task). */
+const BANG_SCREENS = new Set<View["screen"]>([
+  "tree",
+  "thread",
+  "boards",
+  "threads",
+  "sysop",
+  "who",
+  "log",
+  "menu",
+  "login",
+]);
 
 /** Longest task text sent to the server. */
 const TEXT_MAX = 4000;
@@ -121,6 +135,7 @@ export class Session {
   private last = "";
   private lastTick: number;
   private lastBell = 0;
+  private lastBang = "";
   private flashSeen: { text: string; at: number } | undefined;
   private readonly off: () => void;
   private readonly now: () => number;
@@ -321,6 +336,7 @@ export class Session {
     if (v.screen === "login") {
       this.enter();
       if (k === "n" || k === "N") this.startNewTask();
+      else if (k === "!") this.nextAsk();
       return;
     }
     if (k === "esc" && v.screen === "tree") return this.go("menu");
@@ -335,15 +351,90 @@ export class Session {
         ? void (v.scroll = Math.max(0, v.scroll - 1))
         : this.move(1);
     const key = k.toLowerCase();
+    if (key === "!" && BANG_SCREENS.has(v.screen)) return this.nextAsk();
+    if (key === "r" && this.startAnswer()) return;
     if (key === "r" && this.startReply()) return;
+    if (key === "p" && this.approve()) return;
     if (key === "o" && this.startOpen()) return;
-    if (key === "n" && !this.denies()) return this.startNewTask();
+    if (key === "n") return this.startNewTask();
     this.screenKey(key);
   }
 
-  /** [N] means "deny" only where an ASK is selected; everywhere else it starts a new task. */
-  private denies(): boolean {
-    return denyScreen(this.o.source.state(), this.view);
+  /** The open ASK the screen points at: the thread's latest, the tree cursor's, or the queue selection. */
+  private targetAsk(): OpenAsk | undefined {
+    const s = this.o.source.state();
+    const v = this.view;
+    if (v.screen === "sysop") return askList(s)[v.sel];
+    const thread =
+      v.screen === "thread" || v.screen === "tree"
+        ? this.hereThread()
+        : undefined;
+    return askList(s)
+      .filter((x) => x.thread === thread)
+      .at(-1);
+  }
+
+  /** [R] where an ASK is open: answer it. True if used. */
+  private startAnswer(): boolean {
+    const a = this.targetAsk();
+    if (!a) return false;
+    if (this.guestBlocked()) return true;
+    this.view.input = {
+      prompt: `Answer ${a.thread}`,
+      buf: "",
+      thread: a.thread,
+      ask: a.id,
+    };
+    return true;
+  }
+
+  /** [P] approves the open ASK. On the thread and Sysop screens it also says when there is none. */
+  private approve(): boolean {
+    const v = this.view;
+    const a = this.targetAsk();
+    if (!a) {
+      const here =
+        v.screen === "thread" || (v.screen === "tree" && this.hereThread());
+      if (here && !this.guestBlocked()) v.flash = "No open ASK on this thread.";
+      return !!here;
+    }
+    if (!this.guestBlocked())
+      void this.run(
+        { type: "approve", thread: a.thread, ask: a.id },
+        "approve",
+      );
+    return true;
+  }
+
+  /** [!]: jump to the next open ASK (oldest first, cycling): the tree cursor on its task, its Answer prompt open. */
+  private nextAsk(): void {
+    if (this.guestBlocked()) return;
+    const s = this.o.source.state();
+    const v = this.view;
+    const asks = askList(s);
+    if (asks.length === 0) {
+      v.flash = "No questions waiting.";
+      return;
+    }
+    const last = asks.findIndex((a) => a.id === this.lastBang);
+    const a = asks[(last + 1) % asks.length]!;
+    this.lastBang = a.id;
+    if (v.screen !== "tree") this.go("tree");
+    // Fold open the board and every parent task so the row is on screen.
+    v.tree.open[`b:${boardOf(a.thread)}`] = true;
+    for (
+      let p = s.p.tasks[a.thread]?.parent;
+      p && s.p.tasks[p];
+      p = s.p.tasks[p]?.parent
+    )
+      v.tree.open[`t:${p}`] = true;
+    v.tree.at = `t:${a.thread}`;
+    v.input = {
+      prompt: `Answer ${a.thread}`,
+      buf: "",
+      thread: a.thread,
+      ask: a.id,
+    };
   }
 
   private screenKey(k: string): void {
@@ -383,15 +474,11 @@ export class Session {
       case "sysop": {
         const a = askList(s)[v.sel];
         if (k === "enter" && a) this.go("thread", { thread: a.thread });
-        else if (a) this.askKey(k, a.thread, a.id);
         return;
       }
       case "thread": {
         const t = v.thread ? s.p.tasks[v.thread] : undefined;
         if (!t) return;
-        const a = askList(s)
-          .filter((x) => x.thread === t.thread_id)
-          .at(-1);
         if (k === "x")
           void this.run(
             { type: "forceDone", thread: t.thread_id },
@@ -402,9 +489,6 @@ export class Session {
           gameList(s).some((p) => p.kind === "deck" && p.thread === t.thread_id)
         )
           this.go("deck");
-        else if (a) this.askKey(k, a.thread, a.id);
-        else if (k === "a" || k === "p")
-          v.flash = "No open ASK on this thread.";
         return;
       }
       case "doors": {
@@ -549,15 +633,6 @@ export class Session {
       url: `${this.o.publishedBase ?? "/published"}/${path}`,
     });
     this.view.flash = `Opened ${this.o.publishedBase ?? "/published"}/${path}`;
-  }
-
-  private askKey(k: string, thread: string, ask: string): void {
-    if (!["a", "p", "n"].includes(k) || this.guestBlocked()) return;
-    if (k === "a") this.view.input = { prompt: "Answer", buf: "", thread, ask };
-    else if (k === "p")
-      void this.run({ type: "approve", thread, ask }, "approve");
-    else if (k === "n")
-      void this.run({ type: "answer", thread, ask, text: "deny" }, "deny");
   }
 
   private typing(k: string): void {

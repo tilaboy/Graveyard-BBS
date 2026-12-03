@@ -925,15 +925,14 @@ function bye(): string[] {
 
 const HELP: Record<string, string> = {
   login: "any key: enter · N new task · M sound",
-  tree: "↑↓ move · ←→ fold · Enter thread · O open file · R reply · N new task · T summary · B W S D L U · Esc menu",
+  tree: "↑↓ move · ←→ fold · Enter open · O open file · R reply · N new task · ! answer · Esc menu",
   menu: "KEYS (no mouse): B boards W who S sysop D doors L log U news N new task",
   boards: "↑↓ select · Enter open · N new task · Esc back",
   threads: "↑↓ select · Enter open · N new task · Esc back",
   thread:
-    "↑↓ scroll · O open file · R reply · A answer · P approve · N deny · X force done · Esc back",
+    "↑↓ scroll · O open file · R reply/answer · P approve · X force done · Esc back",
   who: "N new task · Esc back",
-  sysop:
-    "↑↓ select · A answer · P approve · N deny · Enter open thread · Esc back",
+  sysop: "↑↓ select · R answer · P approve · Enter open thread · Esc back",
   doors: "↑↓ select · Enter launch/view · N new task · Esc back",
   bulletins: "↑↓ select · Enter open source thread · N new task · Esc back",
   log: "N new task · Esc back",
@@ -942,14 +941,6 @@ const HELP: Record<string, string> = {
   file: "↑↓ PgUp PgDn scroll · D download · Esc back",
   bye: "",
 };
-
-/** True where [N] means "deny": a thread or the Sysop queue with an ASK to answer. */
-export function denyScreen(s: State, v: View): boolean {
-  if (v.screen === "sysop") return askList(s)[v.sel] !== undefined;
-  if (v.screen === "thread")
-    return askList(s).some((x) => x.thread === v.thread);
-  return false;
-}
 
 /** Help line: where no ASK is open, [N] starts a new task instead of denying. */
 function helpFor(s: State, v: View): string {
@@ -962,20 +953,38 @@ function guestHelp(s: State, h: string): string {
   if (s.me !== GUEST) return h;
   return h
     .replace(
-      / (?:· )?(?:N new task|R reply|A answer|P approve|N deny|X force done)/g,
+      / (?:· )?(?:N new task|R reply\/answer|R reply|R answer|P approve|! answer|X force done)/g,
       "",
     )
     .replace(/^ · /, "");
 }
 
 function helpBase(s: State, v: View): string {
-  if ((v.screen === "thread" || v.screen === "sysop") && !denyScreen(s, v))
-    return v.screen === "thread"
-      ? "↑↓ scroll · O open file · R reply · N new task · X force done · Esc back"
-      : "↑↓ select · N new task · Enter open thread · Esc back";
+  const ask =
+    v.screen === "sysop"
+      ? askList(s)[v.sel] !== undefined
+      : (v.screen === "thread" || v.screen === "tree") &&
+        askList(s).some((x) => x.thread === cursorThread(s, v));
+  if (v.screen === "tree" && ask)
+    // The banner already says "! answer"; the line has no room for both.
+    return HELP["tree"]!.replace("R reply", "R answer · P approve").replace(
+      " · ! answer",
+      "",
+    );
+  if (v.screen === "thread" && !ask)
+    return "↑↓ scroll · O open file · R reply · X force done · Esc back";
+  if (v.screen === "sysop" && !ask)
+    return "↑↓ select · N new task · Enter open thread · Esc back";
   if (v.screen === "file" && v.file?.content.kind === "dir")
     return "↑↓ select · Enter open · D download · Esc back";
   return HELP[v.screen] ?? "";
+}
+
+/** The thread a tree cursor or an open thread screen points at. */
+function cursorThread(s: State, v: View): string | undefined {
+  if (v.screen === "thread") return v.thread;
+  const rows = treeRows(s, v);
+  return rows[treeCursor(rows, v)]?.thread;
 }
 
 /** Replay HUD (task 21): badge always visible, scrub bar with markers, controls. */
@@ -1248,7 +1257,12 @@ export function render(s: State, v: View): string {
       ? displayName(s.me)
       : (TITLES[v.screen] ?? v.screen);
   const left = ` ${sgr(`${COLOR.sysop};${COLOR.bold}`, "GRAVEYARD BBS")} ${sgr(COLOR.dim, `· ${title}`)}`;
-  const right = sgr(COLOR.dim, `sound ${v.muted ? "off" : "on"} [M] `);
+  const n = s.me === GUEST ? 0 : openAsks(s).length;
+  const banner =
+    n > 0
+      ? `${sgr(`${COLOR.ask};${COLOR.bold}`, `${EMOJI.monster} ${n} need you · ! answer`)}  `
+      : "";
+  const right = banner + sgr(COLOR.dim, `sound ${v.muted ? "off" : "on"} [M] `);
   const header =
     left + " ".repeat(Math.max(1, v.cols - vlen(left) - vlen(right))) + right;
   const help = v.form

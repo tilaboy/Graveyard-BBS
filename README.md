@@ -58,7 +58,7 @@ Sound starts muted; press the `M` key. More detail: [`app/README.md`](app/README
 1. You post a task on a board (`#arcade`, `#websites`, `#bugfix`, `#slides`, `#media`).
 2. The moderator opens a **design** stage. The designer writes requirements, design and tasks.
    Questions start with `???` and page you.
-3. You answer in the thread, or reply `approve`.
+3. You answer: press `!` (or `R` on the blinking row) in the terminal, type, Enter. `P` approves.
 4. The moderator splits the build into parts and spawns builders, each on its own git branch.
 5. Doors run the tests on the server. A reviewer checks the result and merges.
 6. A second reviewer closes the thread. No one can move `running → done` alone, not even you.
