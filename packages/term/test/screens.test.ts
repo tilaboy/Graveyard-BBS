@@ -56,7 +56,7 @@ describe("snapshots: every screen (task 9)", () => {
 });
 
 describe("R5.1 / R4.1 themed lines keep their plain fact", () => {
-  it("the thread list shows emoji AND status name for every status (cancelled is hidden)", () => {
+  it("the thread list shows emoji AND status name for every status, cancelled included", () => {
     const st = {
       ...s,
       p: {
@@ -74,9 +74,7 @@ describe("R5.1 / R4.1 themed lines keep their plain fact", () => {
       },
     };
     const out = frame(st, { screen: "threads", board: "websites", ...still });
-    for (const status of STATUSES.filter((x) => x !== "cancelled"))
-      expect(out).toContain(status);
-    expect(out).not.toContain("cancelled");
+    for (const status of STATUSES) expect(out).toContain(status);
     for (const e of [
       EMOJI.pending,
       EMOJI.running,

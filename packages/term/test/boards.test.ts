@@ -26,7 +26,7 @@ describe("the five boards", () => {
     expect(join(STEERING)).toBeTruthy();
   });
 
-  it("the tree shows all five even when empty, and hides unknown boards and cancelled tasks", () => {
+  it("the tree shows all five even when empty, and hides unknown boards but keeps cancelled tasks visible", () => {
     const w = new World();
     w.must({
       type: "create_task",
@@ -49,7 +49,7 @@ describe("the five boards", () => {
       gate_ok: false,
     });
     const s = stateOf(w);
-    expect(threadsOf(s)).toEqual([]);
+    expect(threadsOf(s).map((t) => t.thread_id)).toEqual(["arcade-gone"]);
     const tree = plain(
       render(s, viewOf({ screen: "tree", cols: 120, rows: 40 })),
     );
