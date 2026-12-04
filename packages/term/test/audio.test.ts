@@ -60,6 +60,27 @@ describe("[M] turns sound on and is heard at once", () => {
     s.key("m"); // off again: nothing more plays
     expect(effects).toHaveLength(2);
   });
+  it("[M] on the start page (login) unmutes and plays the chime (issue #8)", () => {
+    const { ctx, log } = fakeCtx();
+    const audio = createAudio(() => ctx);
+    const effects: Effect[] = [];
+    const s = new Session({
+      source: fakeSource(stateOf(threeThreads())).src,
+      write: () => undefined,
+      reducedMotion: true,
+      now: () => T0,
+      effect: (e) => {
+        effects.push(e);
+        if (e.kind === "unmute") audio.resume();
+        else if (e.kind === "sound") audio.play(e.name);
+      },
+    });
+    s.key("m"); // first key on the start page: unmute, no "any key" needed
+    expect(effects).toContainEqual({ kind: "unmute" });
+    expect(effects).toContainEqual({ kind: "sound", name: "chime" });
+    expect(log[0]).toBe("resume");
+    expect(log.some((l) => l.startsWith("start:"))).toBe(true);
+  });
   it("a refused resume does not throw", async () => {
     const { ctx } = fakeCtx();
     ctx.resume = () => Promise.reject(new Error("not allowed"));
